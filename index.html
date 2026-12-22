@@ -429,7 +429,7 @@ body.fbmode .main *:hover,body.fbmode nav *:hover{outline:2px solid #B3261E;outl
 @media print{#fbbtn,#fbbar,#fbbox{display:none}}
 .sub:empty,.lead:empty{display:none}
 .qrow.enr{grid-template-columns:1fr}.qrow.enr .qmain{min-height:52px;padding-bottom:0}.qrow.enr .qopts .btn{flex:0 1 auto;min-height:40px}
-.attctl{margin:0 0 10px}.secf{grid-column:1/-1}.secf .qchips{margin-top:4px}
+.attctl{margin:0 0 10px}.secf{grid-column:1/-1}@media (min-width:761px){.filters>.vmulti{grid-column:span 2}}.vmulti .qchips{flex-wrap:wrap;overflow:visible}.secf .qchips{margin-top:4px}
 body.guest .actbox button{pointer-events:none}
 .sesslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
 .sesslist label{display:flex;gap:8px;align-items:center;min-height:38px}
@@ -2316,7 +2316,7 @@ body.guest .qrow .qmarks button{pointer-events:none}
 .dmy-b .in{width:64px;min-width:0;text-align:center;padding-left:var(--space-1);padding-right:var(--space-1)}.dmy-y .in{width:88px}
 .dmy-msg{flex:1 1 100%;font:var(--type-small-strong) var(--font-text);color:var(--danger)}.dmy-msg:empty{display:none}
 .dmy-bad .dmy-b .in{border-color:var(--danger)}
-input.dmy-src{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0;pointer-events:none}
+input.dmy-src{position:absolute!important;left:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0;pointer-events:none}
 label.f:has(> .dmy),.f:has(> .dmy){position:relative}
 /* beta 1.51: Tasks. Three filters in sight with their count (Open, Late, Done), as the decisions of CYP FIN; On it under the task; a task given one each lists the people */
 .tfils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin:0 0 var(--space-3);max-width:560px}
@@ -2758,7 +2758,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.82';
+const VERSION = 'beta 1.83';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3033,9 +3033,9 @@ function issuesOf(c) {
 /* ---------- pending ---------- */
 /* beta 1.13, speed: a page asks for these lists three or four times while it is drawn (menu number, To do, the notes above a register). They are counted once per drawing.
    The kept result is dropped when a page starts to draw, when something is saved, and at the end of the piece of work in progress, so it never outlives a change of the records. */
-var _PD = null, _RV = null;
+var _PD = null, _RV = null, _LC = null;
 var _TR = null; /* beta 1.65: the last reminder of each task (tasks.js) */
-function memoDrop() { _PD = null; _RV = null; _TR = null; }
+function memoDrop() { _PD = null; _RV = null; _TR = null; _LC = null; }
 function memoKeep() { if (!memoKeep.on) { memoKeep.on = true; Promise.resolve().then(() => { memoKeep.on = false; memoDrop(); }); } }
 function pendingData() { if (_PD) return _PD; memoKeep(); return _PD = pendingData0(); }
 function pendingData0() {
@@ -3768,7 +3768,7 @@ function vHome(r) {
 }
 
 function filteredChildren(q) {
-  const sec = q.get('section'), st = q.get('status') || 'open', res = q.get('res'), sx = q.get('sex'), issue = q.get('issue'), who = q.get('who'), grp = q.get('grp'), ageB = AGE_BANDS.find(x => x[0] === q.get('age')), edu = q.get('edu'), hv = q.get('hv'), cs = q.get('cs') || 'name', m3 = addDays(today(), -92), cat = catFilter(q), sp = /^sp:/.test(q.get('grp') || '') ? q.get('grp').slice(3) : '';
+  const sec = q.get('section'), st = q.get('status') || 'open', res = q.get('res'), sx = q.get('sex'), issue = q.get('issue'), who = q.get('who'), grp = q.get('grp'), ageB = AGE_BANDS.find(x => x[0] === q.get('age')), edu = q.get('edu'), hv = q.get('hv'), lcs = q.get('lcs'), cs = q.get('cs') || 'name', m3 = addDays(today(), -92), cat = catFilter(q), sp = /^sp:/.test(q.get('grp') || '') ? q.get('grp').slice(3) : '';
   const term = (UI.q || '').trim().toLowerCase(), cst = typeof casesOn === 'function' && casesOn() ? q.get('cst') : '';
   /* beta 1.31 (the owner, 8/12): the children with a case study, or without */
   const withCase = cst ? new Set(caseAll().map(caseMerged).filter(e => caseSees(e) && (cst === 'yes' || cst === 'no' || caseSportOf(e) === cst)).map(e => String(e.childId))) : null;
@@ -3789,31 +3789,37 @@ function filteredChildren(q) {
     if (ageB) { const a = curAge(c); if (ageB[0] === 'none' ? a !== '' : a === '' || a < ageB[2] || a > ageB[3]) return false; }
     if (edu && (edu === 'none' ? dayType(c) : dayType(c) !== edu)) return false;
     if (hv) { const l = visitInfo(c).last || ''; if (hv === 'none' ? l : hv === 'new' ? l < m3 : !l || l >= m3) return false; }
+    if (lcs && lcsOn()) { const l = lastCounsel(c); if (lcs === 'none' ? l : lcs === 'm1' ? l < addDays(today(), -31) : lcs === 'new' ? l < m3 : !l || l >= m3) return false; }
     if (term) { const hay = [c.id, c.name, c.surname, c.nickname, c.compound].join(' ').toLowerCase(); if (!wordsIn(hay, term)) return false; }
     return true;
   }).sort(term ? (x, y) => wordsHit([y.id, y.name, y.surname, y.nickname, y.compound].join(' '), term) - wordsHit([x.id, x.name, x.surname, x.nickname, x.compound].join(' '), term) || childSorter(cs)(x, y) : childSorter(cs));
 }
 /* Children list: the columns sort and filter like a sheet */
 const AGE_BANDS = [['u10', 'Under 10', 0, 9], ['10', '10 to 13', 10, 13], ['14', '14 to 17', 14, 17], ['18', '18 and over', 18, 200], ['none', 'Age not written']];
-const CHILD_SORTS = [['name', 'Name, A to Z'], ['name-desc', 'Name, Z to A'], ['age', 'Age, youngest first'], ['age-desc', 'Age, oldest first'], ['hv', 'Home visit, longest ago first'], ['hv-desc', 'Home visit, most recent first'], ['centre', 'Phase'], ['status', 'Status'], ['edu', 'Education'], ['id', 'ID']];
+const CHILD_SORTS = [['name', 'Name, A to Z'], ['name-desc', 'Name, Z to A'], ['age', 'Age, youngest first'], ['age-desc', 'Age, oldest first'], ['hv', 'Home visit, longest ago first'], ['hv-desc', 'Home visit, most recent first'], ['lcs', 'Counselling session, longest ago first'], ['lcs-desc', 'Counselling session, most recent first'], ['centre', 'Phase'], ['status', 'Status'], ['edu', 'Education'], ['id', 'ID']];
 /* street situation (A sleeps on the street, B street connected): a filter of the Luigi children (comment of the owner, 25/11) */
 function catOn(q) { return secList(q.get('section')).includes('Luigi'); }
 function catFilter(q) { return catOn(q) ? q.get('cat') || '' : ''; }
 function catSelect(q, cls) { return catOn(q) ? `<label class="f${cls ? ' ' + cls : ''}">Street situation<select class="in" data-filter="cat">${opt([{ v: 'A', l: STREET_CATS.A }, { v: 'B', l: STREET_CATS.B }, { v: 'none', l: 'Not written' }], q.get('cat'), 'A and B')}</select></label>` : ''; }
-function childFiltersOn(q) { return ['age', 'edu', 'hv', 'sex', 'res', 'section'].some(k => q.get(k)) || !!catFilter(q) || (q.get('cs') || 'name') !== 'name' || (q.get('status') || 'open') !== 'open'; }
+function childFiltersOn(q) { return ['age', 'edu', 'hv', 'lcs', 'sex', 'res', 'section'].some(k => q.get(k)) || !!catFilter(q) || (q.get('cs') || 'name') !== 'name' || (q.get('status') || 'open') !== 'open'; }
 function childSorter(cs) {
   const desc = /-desc$/.test(cs), k = cs.replace(/-desc$/, ''), nm = (a, b) => fullName(a).localeCompare(fullName(b));
-  const val = { id: c => String(c.id), sex: c => c.sex || '', age: c => curAge(c), edu: c => dayLabel(dayType(c)) || '', centre: c => SECTIONS[c.section] ? SECTIONS[c.section].label : '', res: c => c.residence || '', status: c => c.status || '', hv: c => visitInfo(c).last || '' }[k];
+  const val = { id: c => String(c.id), sex: c => c.sex || '', age: c => curAge(c), edu: c => dayLabel(dayType(c)) || '', centre: c => SECTIONS[c.section] ? SECTIONS[c.section].label : '', res: c => c.residence || '', status: c => c.status || '', hv: c => visitInfo(c).last || '', lcs: c => lcsOn() ? lastCounsel(c) : '' }[k];
   if (!val) return desc ? (a, b) => nm(b, a) : nm;
-  return (a, b) => { const x = val(a), y = val(b); if (x === '' && y !== '') return k === 'hv' && !desc ? -1 : 1; if (y === '' && x !== '') return k === 'hv' && !desc ? 1 : -1; const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true }); return (desc ? -d : d) || nm(a, b); };
+  return (a, b) => { const x = val(a), y = val(b); if (x === '' && y !== '') return (k === 'hv' || k === 'lcs') && !desc ? -1 : 1; if (y === '' && x !== '') return (k === 'hv' || k === 'lcs') && !desc ? 1 : -1; const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true }); return (desc ? -d : d) || nm(a, b); };
 }
-function childRows(list) {
+/* beta 1.83 (comment of the counsellor, 21/12: "can you put the filtering for last counseling session held", beside Last home visit):
+   the date of the last session of the counsellor (sessFormal) with the person. Only for who sees the counselling, because the sessions are private. */
+function lcsOn() { return !!USER && !GUEST && (hasFlag('Counseling') || seesOverview()); }
+function lastCounsel(c) { if (!_LC) { memoKeep(); _LC = {}; for (const s of formalSessions()) for (const id of s.children || []) if (!_LC[id] || s.date > _LC[id]) _LC[id] = s.date; } return _LC[c.id] || ''; } /* read once for a drawing, dropped by memoDrop */
+const LCS_OPTS = [{ v: 'none', l: 'Never' }, { v: 'm1', l: 'In the last month' }, { v: 'new', l: 'In the last 3 months' }, { v: 'old', l: 'More than 3 months ago' }];
+function childRows(list) { const lcs1 = lcsOn();
   const q = route().q, cs = q.get('cs') || 'name', th = (k, l, cls) => `<th class="${cls || ''}"${cs.replace(/-desc$/, '') === k ? ` aria-sort="${/-desc$/.test(cs) ? 'descending' : 'ascending'}"` : ''}><a href="#" class="sortth" data-q="cs=${cs === k ? k + '-desc' : k}" title="Sort by this column">${l}<span class="sarr">${cs === k ? ' ▲' : cs === k + '-desc' ? ' ▼' : ' ↕'}</span></a></th>`;
   const luigiOn = catOn(q);
   const fs = (name, options, label) => `<select class="in fsel" data-filter="${name}" aria-label="Filter: ${label}">${options}</select>`, secs = secList(q.get('section'));
-  const frow = `<tr class="frow"><td class="mh"></td><td class="ph"></td><td></td><td class="mh">${fs('sex', opt([{ v: 'M', l: 'M' }, { v: 'F', l: 'F' }], q.get('sex'), 'All'), 'sex')}</td><td class="mh">${fs('age', opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All'), 'age')}</td><td class="mh">${fs('edu', opt(uniq(S.children.map(c => dayType(c)).filter(Boolean)).sort((x, y) => dayLabel(x).localeCompare(dayLabel(y))).map(x => ({ v: x, l: dayLabel(x) })).concat([{ v: 'none', l: 'Not written' }]), q.get('edu'), 'All'), 'education')}</td><td>${fs('section', opt([{ v: 'Luigi', l: 'Luigi' }, { v: 'Minsundu', l: 'Minsundu' }, { v: 'UCC', l: 'Minsundu · UCC' }, { v: 'Youth', l: 'Minsundu · Youth' }, { v: 'Nkwazi', l: 'Nkwazi Centre' }, { v: 'Others', l: 'Others' }], secs.length === 1 ? secs[0] : secs.join(',') === 'UCC,Youth' ? 'Minsundu' : '', secs.length > 1 && secs.join(',') !== 'UCC,Youth' ? 'Several' : 'All'), 'centre')}</td><td class="mh">${fs('res', opt(RES3, q.get('res'), 'All'), 'resident or not')}</td><td>${fs('status', opt([{ v: 'open', l: 'Open files' }, { v: 'current', l: 'Active and semi-active' }].concat(STATUSES.map(s => ({ v: s, l: STATUS_LABEL[s] }))).concat([{ v: 'all', l: 'All' }]), q.get('status') || 'open'), 'status')}</td><td class="mh">${fs('hv', opt([{ v: 'none', l: 'Never' }, { v: 'old', l: 'More than 3 months ago' }, { v: 'new', l: 'In the last 3 months' }], q.get('hv'), 'All'), 'last home visit')}</td><td class="cyp-table__go"></td></tr>`;
-  return `${childFiltersOn(q) ? '<p class="sub chint"><a class="btn sm" href="#" data-q="age=&edu=&hv=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a></p>' : ''}<div class="tw"><table class="ctable"><thead><tr>${th('id', 'ID', 'mh')}<th class="ph"><span class="vh">Photo</span></th>${th('name', 'Name')}${th('sex', 'Sex', 'mh')}${th('age', 'Age', 'n mh')}${th('edu', 'Education', 'mh')}${th('centre', 'Phase')}${th('res', 'Resident', 'mh')}${th('status', 'Status')}${th('hv', 'Last home visit', 'mh')}<th class="cyp-table__go"><span class="vh">Open</span></th></tr>${frow}</thead><tbody>${list.length ? '' : '<tr><td colspan="11"><p class="empty">No person matches.</p></td></tr>'}
-  ${(isPhone() && q.get('call') !== '1' ? list.slice(0, 40) : list).map(c => { const vi = visitInfo(c); return `<tr class="click cyp-tr--link" data-href="#/child/${esc(c.id)}"><td class="mh">${esc(kidId(c))}</td><td class="ph">${dsAvatar(c)}</td><td><a class="cname" href="#/child/${esc(c.id)}">${esc(fullName(c))}</a>${c.nickname ? ` <span class="sub">"${esc(c.nickname)}"</span>` : ''}<div class="sub mo">ID ${esc(kidId(c))} · ${esc(c.sex || '')}${curAge(c) !== '' ? ' · ' + esc(curAge(c)) + ' years' : ''}</div></td><td class="mh">${esc(c.sex || '')}</td><td class="n mh">${esc(curAge(c))}</td><td class="mh edu">${eduCell(c)}</td><td>${secChip(c.section)}${c.sectionToCheck ? ' <span class="sub" title="Proposed from age at import">?</span>' : ''}${luigiOn && c.section === 'Luigi' && c.streetCat ? `<div class="sub">${esc(STREET_CATS[c.streetCat].split(' (')[0])}</div>` : ''}</td><td class="mh">${esc(c.residence || '')}</td><td>${c.status === 'Follow-up' ? `<span class="chip ${STATUS_CHIP[c.status] || ''}" title="${esc(STATUS_LABEL[c.status])}">Reintegrated</span>` : chip(c.status)}</td><td class="mh">${vi.last ? esc(fmtDate(vi.last)) : '<span class="sub">none</span>'}</td><td class="cyp-table__go">${dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go')}</td></tr>`; }).join('')}
+  const frow = `<tr class="frow"><td class="mh"></td><td class="ph"></td><td></td><td class="mh">${fs('sex', opt([{ v: 'M', l: 'M' }, { v: 'F', l: 'F' }], q.get('sex'), 'All'), 'sex')}</td><td class="mh">${fs('age', opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All'), 'age')}</td><td class="mh">${fs('edu', opt(uniq(S.children.map(c => dayType(c)).filter(Boolean)).sort((x, y) => dayLabel(x).localeCompare(dayLabel(y))).map(x => ({ v: x, l: dayLabel(x) })).concat([{ v: 'none', l: 'Not written' }]), q.get('edu'), 'All'), 'education')}</td><td>${fs('section', opt([{ v: 'Luigi', l: 'Luigi' }, { v: 'Minsundu', l: 'Minsundu' }, { v: 'UCC', l: 'Minsundu · UCC' }, { v: 'Youth', l: 'Minsundu · Youth' }, { v: 'Nkwazi', l: 'Nkwazi Centre' }, { v: 'Others', l: 'Others' }], secs.length === 1 ? secs[0] : secs.join(',') === 'UCC,Youth' ? 'Minsundu' : '', secs.length > 1 && secs.join(',') !== 'UCC,Youth' ? 'Several' : 'All'), 'centre')}</td><td class="mh">${fs('res', opt(RES3, q.get('res'), 'All'), 'resident or not')}</td><td>${fs('status', opt([{ v: 'open', l: 'Open files' }, { v: 'current', l: 'Active and semi-active' }].concat(STATUSES.map(s => ({ v: s, l: STATUS_LABEL[s] }))).concat([{ v: 'all', l: 'All' }]), q.get('status') || 'open'), 'status')}</td><td class="mh">${fs('hv', opt([{ v: 'none', l: 'Never' }, { v: 'old', l: 'More than 3 months ago' }, { v: 'new', l: 'In the last 3 months' }], q.get('hv'), 'All'), 'last home visit')}</td>${lcsOn() ? `<td class="mh">${fs('lcs', opt(LCS_OPTS, q.get('lcs'), 'All'), 'last counselling session')}</td>` : ''}<td class="cyp-table__go"></td></tr>`;
+  return `${childFiltersOn(q) ? '<p class="sub chint"><a class="btn sm" href="#" data-q="age=&edu=&hv=&lcs=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a></p>' : ''}<div class="tw"><table class="ctable"><thead><tr>${th('id', 'ID', 'mh')}<th class="ph"><span class="vh">Photo</span></th>${th('name', 'Name')}${th('sex', 'Sex', 'mh')}${th('age', 'Age', 'n mh')}${th('edu', 'Education', 'mh')}${th('centre', 'Phase')}${th('res', 'Resident', 'mh')}${th('status', 'Status')}${th('hv', 'Last home visit', 'mh')}${lcsOn() ? th('lcs', 'Last counselling session', 'mh') : ''}<th class="cyp-table__go"><span class="vh">Open</span></th></tr>${frow}</thead><tbody>${list.length ? '' : '<tr><td colspan="' + (lcsOn() ? 12 : 11) + '"><p class="empty">No person matches.</p></td></tr>'}
+  ${(isPhone() && q.get('call') !== '1' ? list.slice(0, 40) : list).map(c => { const vi = visitInfo(c); return `<tr class="click cyp-tr--link" data-href="#/child/${esc(c.id)}"><td class="mh">${esc(kidId(c))}</td><td class="ph">${dsAvatar(c)}</td><td><a class="cname" href="#/child/${esc(c.id)}">${esc(fullName(c))}</a>${c.nickname ? ` <span class="sub">"${esc(c.nickname)}"</span>` : ''}<div class="sub mo">ID ${esc(kidId(c))} · ${esc(c.sex || '')}${curAge(c) !== '' ? ' · ' + esc(curAge(c)) + ' years' : ''}</div></td><td class="mh">${esc(c.sex || '')}</td><td class="n mh">${esc(curAge(c))}</td><td class="mh edu">${eduCell(c)}</td><td>${secChip(c.section)}${c.sectionToCheck ? ' <span class="sub" title="Proposed from age at import">?</span>' : ''}${luigiOn && c.section === 'Luigi' && c.streetCat ? `<div class="sub">${esc(STREET_CATS[c.streetCat].split(' (')[0])}</div>` : ''}</td><td class="mh">${esc(c.residence || '')}</td><td>${c.status === 'Follow-up' ? `<span class="chip ${STATUS_CHIP[c.status] || ''}" title="${esc(STATUS_LABEL[c.status])}">Reintegrated</span>` : chip(c.status)}</td><td class="mh">${vi.last ? esc(fmtDate(vi.last)) : '<span class="sub">none</span>'}</td>${lcs1 ? `<td class="mh">${lastCounsel(c) ? esc(fmtDate(lastCounsel(c))) : '<span class="sub">none</span>'}</td>` : ''}<td class="cyp-table__go">${dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go')}</td></tr>`; }).join('')}
   </tbody></table></div>${isPhone() && q.get('call') !== '1' && list.length > 40 ? `<p style="margin:12px 4px 6px"><a class="btn" href="#" data-q="call=1" style="width:100%">Show all ${list.length} people</a></p><p class="sub" style="margin:0 6px 8px">The first 40 are shown. Type a name above to find a person.</p>` : ''}`;
 }
 /* beta 1.65 (the owner, 16/12: "Family Section: an ABA filter for the two staff of the section, those ticked as ABA; maybe it was there already"): it was there,
@@ -3837,6 +3843,7 @@ function vChildren(r) {
     ${sel('status', opt([{ v: 'open', l: 'Open files' }, { v: 'current', l: 'Active and semi-active' }].concat(STATUSES.map(s => ({ v: s, l: STATUS_LABEL[s] }))).concat([{ v: 'all', l: 'All, including closed' }]), q.get('status') || 'open'), '', 'Status', 'mo')}
     ${sel('res', opt(RES3, q.get('res'), 'All'), '', 'Residence', 'mo')}
     ${sel('sex', opt([{ v: 'M', l: 'Boys' }, { v: 'F', l: 'Girls' }], q.get('sex'), 'All'), '', 'Sex', 'mo')}
+    ${lcsOn() ? sel('lcs', opt(LCS_OPTS, q.get('lcs'), 'All'), '', 'Last counselling session', 'mo') : ''}
     ${catSelect(q, 'mh')}
     ${sel('who', opt(S.staff.map(s => ({ v: s.id, l: s.name })), q.get('who'), 'Anyone'), '', 'Received by')}
     ${sel('grp', opt(GROUPS.map(([k, l]) => ({ v: k, l })).concat(actAll().map(x => ({ v: 'sp:' + x, l: 'Sport or training: ' + x }))), q.get('grp'), 'All people'), '', 'Group or sport')}
@@ -3844,7 +3851,7 @@ function vChildren(r) {
     ${typeof casesOn === 'function' && casesOn() ? sel('cst', opt([{ v: 'yes', l: 'With a case study' }].concat(spSports().map(x => ({ v: x, l: 'With a ' + x + ' case study' }))).concat([{ v: 'no', l: 'Without a case study' }]), q.get('cst'), 'All people'), '', 'Case study') : ''}
     ${ph ? `<button class="btn cxl" data-act="exportlist">${dsIcon('excel')}Export in Excel</button>` : ''}
   </div>
-  <div class="card csort"><label class="f">Age<select class="in" data-filter="age">${opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All ages')}</select></label><label class="f">Sort by<select class="in" data-filter="cs">${opt(CHILD_SORTS.map(x => ({ v: x[0], l: x[1] })), /^(sex|res)/.test(q.get('cs') || '') ? '' : q.get('cs') || 'name')}</select></label>${catSelect(q, 'cwide')}${childFiltersOn(q) ? '<a class="btn" href="#" data-q="age=&edu=&hv=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a>' : ''}</div>
+  <div class="card csort"><label class="f">Age<select class="in" data-filter="age">${opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All ages')}</select></label><label class="f">Sort by<select class="in" data-filter="cs">${opt(CHILD_SORTS.filter(x => lcsOn() || !/^lcs/.test(x[0])).map(x => ({ v: x[0], l: x[1] })), /^(sex|res)/.test(q.get('cs') || '') ? '' : q.get('cs') || 'name')}</select></label>${catSelect(q, 'cwide')}${childFiltersOn(q) ? '<a class="btn" href="#" data-q="age=&edu=&hv=&lcs=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a>' : ''}</div>
   ${ph ? '' : recordsPanel()}
   ${q.get('issue') === 'section' && list.length ? `<div class="note" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span>At import, people under 18 went to UCC and the others to the Youth Centre. Move the ones that are wrong (open the profile, then "Change status or centre"), then confirm the rest.</span><button class="btn" data-act="confirmall">Confirm UCC or Youth for these ${list.length}</button></div>` : ''}
   <div class="card" style="padding:6px 8px" id="childTable">${childRows(list)}</div>${ph ? `<div class="cafter">${paths}</div>${recordsPanel()}` : ''}`;
@@ -4157,16 +4164,20 @@ function visitsBase(q) {
 }
 function visitSchool(v) { const c = child(v.childId); return v.purpose === 'School visit' ? (schoolNorm(v.place) || (c ? schoolOf(c) : '')) : ''; }
 const VISIT_FK = ['p', 'by', 'ok', 'vg', 'vw', 'vq', 'vf', 'va', 'vsn', 'vsa', 'vsp', 'vst'];
+/* beta 1.83 (comment of the Family Section, 18/12: "I want select more than one thing"): Purpose and Where take one or more values, written 'Assessment,Follow-up' */
+function vMulti(q, k, label, all) { const on = String(q.get(k) || '').split(',').filter(x => all.includes(x));
+  const chip = x => { const next = on.includes(x) ? on.filter(y => y !== x) : on.concat([x]); return `<a href="#" data-q="${k}=${esc(all.filter(y => next.includes(y)).join(','))}" class="${on.includes(x) ? 'on' : ''}" aria-pressed="${on.includes(x)}">${esc(x)}</a>`; };
+  return `<div class="f secf vmulti" role="group" aria-label="${esc(label)}" data-fk="${k}"><span>${esc(label)} (tap one or more)</span><div class="qchips">${all.map(chip).join('')}</div></div>`; }
 function filteredVisits(q) {
   const g = k => q.get(k) || '', term = g('vq').trim().toLowerCase(), words = g('vf').trim().toLowerCase();
   const so = g('vso') || 'date', dir = (g('vsd') || 'desc') === 'asc' ? 1 : -1;
   const rows = visitsBase(q).filter(v => {
     const c = child(v.childId);
-    if (g('p') && v.purpose !== g('p')) return false;
+    if (g('p') && !g('p').split(',').includes(v.purpose || '')) return false;
     if (g('by') && v.by !== g('by')) return false;
     if (g('ok') && (g('ok') === 'No') !== (v.successful === 'No')) return false;
     if (g('vg') && (!c || !inGroup(c, g('vg')))) return false;
-    if (g('vw') && (v.where || '') !== g('vw')) return false;
+    if (g('vw') && !g('vw').split(',').includes(v.where || '')) return false;
     if (term && !wordsIn(c ? [c.id, c.name, c.surname, c.nickname].join(' ') : String(v.childId), term)) return false;
     if (words && ![v.findings, v.action, v.metWith, v.place].join(' ').toLowerCase().includes(words)) return false;
     if (g('va') && (g('va') === 'open' ? !(v.action && !v.actionDone) : g('va') === 'done' ? !(v.action && v.actionDone) : !!v.action)) return false;
@@ -4208,8 +4219,8 @@ function vVisits(r) {
   <div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:repeat(4,minmax(0,1fr))">${filtBtn()}
     ${sel('vper', opt([{ v: 'year', l: 'Whole year ' + yy }, { v: 'all', l: 'All years' }], per, 'The month chosen above'), 'Period')}
     ${txt('vq', 'Person', 'Name or ID')}
-    ${sel('p', opt(VISIT_PURPOSES, q.get('p'), 'All purposes'), 'Purpose')}
-    ${sel('vw', opt(VISIT_WHERE, q.get('vw'), 'Anywhere'), 'Where')}
+    ${vMulti(q, 'p', 'Purpose', VISIT_PURPOSES)}
+    ${vMulti(q, 'vw', 'Where', VISIT_WHERE)}
     ${sel('ok', opt([{ v: 'Yes', l: 'Somebody found' }, { v: 'No', l: 'Nobody found' }], q.get('ok'), 'All visits'), 'Found')}
     ${sel('by', opt(S.staff.map(s => ({ v: s.id, l: s.name })), q.get('by'), 'Anyone'), 'Visited by')}
     ${sel('vg', opt([{ v: 'ABA', l: 'ABA people only' }, { v: 'ZAS', l: 'ZAS people only' }], q.get('vg'), 'All people'), 'People')}
@@ -6750,7 +6761,7 @@ function filtBtn() { return `<button type="button" class="btn mfbtn" data-mact="
 const FSEARCH = { search: 'q', attsearch: 'attq', plsearch: 'plq', ccsearch: 'ccq', sksearch: 'skq', lattsearch: 'lattq', actsearch: 'actq', plansearch: 'planq' };
 const FKEEP = ['c', 'm', 'd', 'w', 'av', 'lt', 'lm', 's', 'p', 'tab', 'v', 'a', 'cl', 'y', 'tm', 'vt'];
 function fclearKeys() {
-  const ks = new Set(); document.querySelectorAll('[data-filter]').forEach(x => ks.add(x.dataset.filter));
+  const ks = new Set(); document.querySelectorAll('[data-filter]').forEach(x => ks.add(x.dataset.filter)); document.querySelectorAll('.filters [data-fk]').forEach(x => ks.add(x.dataset.fk)); /* beta 1.83: a filter of several values says its key, because p is kept on the other pages */
   document.querySelectorAll('.filters [data-q], .csort [data-q], .chint [data-q], .abaseg [data-q]').forEach(a => String(a.dataset.q || '').split('&').forEach(kv => { const k = kv.split('=')[0]; if (k && !FKEEP.includes(k)) ks.add(k); }));
   return Array.from(ks);
 }
@@ -7482,19 +7493,22 @@ function fbAdminCard() {
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><a class="btn" href="#/feedback">Open the comments${open ? ` <span class="chip c-red">${open}</span>` : ''}</a>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-act="fball" ${fbAll() ? 'checked' : ''}> All staff can comment (now: ${fbAll() ? 'everyone' : 'supervisors only'})</label></div></section>`;
 }
-function fbText(L) { return L.map(x => `[${x.date}${x.by ? ' · ' + x.by : ''} · ${x.page}${x.phone ? ' · phone' : ''} · ${x.v || ''}]\nOn the screen: ${x.text}\nComment: ${x.note}`).join('\n\n'); }
+/* beta 1.83 (the owner, 18/12: "put the time of the comment") */
+function fbHm(x) { if (!x.ts) return ''; const d = new Date(x.ts); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function fbTime(x) { const t = fbHm(x); return t ? `<div class="sub">${t}</div>` : ''; }
+function fbText(L) { return L.map(x => `[${x.date}${fbHm(x) ? ' ' + fbHm(x) : ''}${x.by ? ' · ' + x.by : ''} · ${x.page}${x.phone ? ' · phone' : ''} · ${x.v || ''}]\nOn the screen: ${x.text}\nComment: ${x.note}`).join('\n\n'); }
 function vFeedback(r) {
   if (!canAdminPage()) return `<h1>Comments on the app</h1><p class="lead">Only supervisors see this page.</p>`;
   const show = r.q.get('f') || 'open', all = fbList(), L = all.filter(x => show === 'all' || (show === 'done') === x.done);
   return `<div class="top"><div><h1>Comments on the app</h1><p class="lead">${all.filter(x => !x.done).length} open · ${all.filter(x => x.done).length} done</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" role="group" aria-label="Which comments">${[['open', 'Open'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => `<a href="#" data-q="f=${k}" class="${show === k ? 'on' : ''}">${l}</a>`).join('')}</div><button class="btn sm" data-act="fbcopy">Copy the open comments</button><button class="btn sm" data-act="fbxl">Export in Excel</button><a class="btn sm" href="#/staff">Back to Staff and settings</a></div></div>
-  <div class="card">${L.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>By</th><th>Page</th><th>On the screen</th><th>Comment</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(fmtDate(x.date))}</td><td>${esc(x.by || '')}</td><td><a href="${esc(x.page)}">${esc(x.page.replace(/^#\//, '').split('?')[0] || 'home')}</a>${x.phone ? ' <span class="sub">phone</span>' : ''}<div class="sub">${esc(x.v || '')}</div></td><td class="fbq2">${esc(x.text)}</td><td><b>${esc(x.note)}</b></td><td>${x.done ? '<span class="chip c-green">Done</span>' : `<button class="btn sm" data-act="fbdone" data-id="${esc(x.id)}">Done</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No comments here.</p>'}</div>`;
+  <div class="card">${L.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>By</th><th>Page</th><th>On the screen</th><th>Comment</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(fmtDate(x.date))}${fbTime(x)}</td><td>${esc(x.by || '')}</td><td><a href="${esc(x.page)}">${esc(x.page.replace(/^#\//, '').split('?')[0] || 'home')}</a>${x.phone ? ' <span class="sub">phone</span>' : ''}<div class="sub">${esc(x.v || '')}</div></td><td class="fbq2">${esc(x.text)}</td><td><b>${esc(x.note)}</b></td><td>${x.done ? '<span class="chip c-green">Done</span>' : `<button class="btn sm" data-act="fbdone" data-id="${esc(x.id)}">Done</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No comments here.</p>'}</div>`;
 }
 function fbAct(act, b) {
   if (act === 'fbdone') { S.feedback.push({ id: uid('fb'), ref: b.dataset.id, ts: Date.now(), date: today(), by: USER ? USER.name : '' }); save(); render(); return true; }
   if (act === 'fball') { S.settings.feedbackAll = !!b.checked; S.meta.adminTs = Date.now(); if (S.meta.sync) syncMeta().adminDirty = Date.now(); save(); render(); return true; }
   if (act === 'fbcopy') { const t = fbText(fbList().filter(x => !x.done)); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast('The table was not copied. Use Export in Excel.', 'no')); else toast('The table was not copied. Use Export in Excel.', 'no'); return true; }
-  if (act === 'fbxl') { downloadXlsx('cyp-edu-comments-' + today(), [{ name: 'Comments', rows: [['Date', 'By', 'Page', 'Phone', 'Version', 'On the screen', 'Comment', 'Done']].concat(fbList().map(x => [x.date, x.by || '', x.page, x.phone ? 'yes' : '', x.v || '', x.text, x.note, x.done ? 'yes' : ''])), filter: true }]); return true; }
+  if (act === 'fbxl') { downloadXlsx('cyp-edu-comments-' + today(), [{ name: 'Comments', rows: [['Date', 'Time', 'By', 'Page', 'Phone', 'Version', 'On the screen', 'Comment', 'Done']].concat(fbList().map(x => [x.date, fbHm(x), x.by || '', x.page, x.phone ? 'yes' : '', x.v || '', x.text, x.note, x.done ? 'yes' : ''])), filter: true }]); return true; }
   return false;
 }
 
