@@ -2792,7 +2792,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.84';
+const VERSION = 'beta 1.85';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3639,7 +3639,7 @@ function navShow(k, sup) { const a = USER ? staffAreas(USER) : []; if (counselMa
 function shell(active, body) {
   const pc = todoCount();
   const sup = seesOverview();
-  const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? REG_NAV : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
+  const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? regNav() : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
   if (active === 'sport') active = (spm || spc) && /^#\/sport\/groups/.test(location.hash) ? 'spgroups' : 'players'; /* the groups and the follow up of a sport belong to Players */
   if (spm && active === 'activities') active = 'attendance';
   const nav = navL.filter(n => navShow(n[0], sup)).map(([k, l]) => `<a href="#/${href(k)}" class="${active === k || (k === 'more' && (MORE_PAGES.includes(active) || (active === 'visits' && (spm || !visitsMain()))) && !(spm && active === 'players')) ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${l}${k === (sup ? 'pending' : 'home') && pc ? ` <span class="chip c-red">${pc}</span>` : ''}</a>`).join('');
@@ -3912,7 +3912,7 @@ function vChildForm(c) {
      where the child sleeps are read here and changed in Change status, which asks the questions of the move */
   if (!isNew && !kidMine(c)) return `<div class="top"><div><h1>Edit the file</h1></div><a class="btn pgb" href="#/child/${esc(c.id)}">Back</a></div><div class="card"><p style="margin:0">${esc(RO_WORDS)}</p></div>`;
   const secs = PHASE_KEYS.filter(k => centreOpen(SECTIONS[k].centre)), mc = myCentres(), sec0 = mc.length === 1 && !seesOverview() ? (mc[0] === 'Minsundu' ? 'UCC' : mc[0]) : '';
-  if (isNew && (!secs.length || mgmtOnly())) return `<div class="top"><div><h1>Add a person</h1></div></div><div class="card"><p style="margin:0 0 12px">A new file is opened by the people of a centre. ${plOpenSports().length ? 'A coach opens the file of a new player.' : 'The teacher of a register adds the students to the register.'}</p>${plOpenSports().length ? '<a class="btn pri" href="#/players/new">Add a player</a> ' : ''}${typeof OWN_REGS === 'object' && Object.keys(OWN_REGS).filter(k => OWN_REGS[k].keeper === USER.id).map(k => `<a class="btn pri" href="#/attendance?c=${k}">${esc(CENTRE_LABEL[k] || k)}</a>`).join(' ') || ''} <a class="btn" href="#/children">Back to People</a></div>`;
+  if (isNew && (!secs.length || mgmtOnly())) return `<div class="top"><div><h1>Add a person</h1></div></div><div class="card"><p style="margin:0 0 12px">A new file is opened by the people of a centre. ${plOpenSports().length ? 'A coach opens the file of a new player.' : 'The teacher of a register adds the students to the register.'}</p>${plOpenSports().length ? '<a class="btn pri" href="#/players/new">Add a player</a> ' : ''}${typeof OWN_REGS === 'object' && Object.keys(OWN_REGS).filter(k => regKeeps(k)).map(k => `<a class="btn pri" href="#/attendance?c=${k}">${esc(CENTRE_LABEL[k] || k)}</a>`).join(' ') || ''} <a class="btn" href="#/children">Back to People</a></div>`;
   c = c || Object.assign({ section: secs.includes(sec0) ? sec0 : secs.length === 1 ? secs[0] : '', residence: '', status: 'Active', entryDate: today(), responsible: USER.id, programmes: [], support: [] }, UI.prefill || {});
   const cw = k => ` data-cwhen="${k}"`, kc = c.section ? centreOf(c) : '';
   UI.prefill = null; if (UI.photoFor !== draftKey()) UI.photoPending = null; /* beta 1.65: the photo chosen stays when the form is drawn again */
@@ -4330,7 +4330,7 @@ function vAttendance0(r) {
   if (!q.get('c') && USER && hasFlag('Sports') && !myCentres().length && !seesOverview()) { setTimeout(() => { if (location.hash.split('?')[0] === '#/attendance') location.replace('#/activities'); }, 0); return '<p class="sub">Attendance of the trainings</p>'; }
   if (!regTake(centre) && !attRead(centre)) return attClosed(centre);
   if (centre === 'Luigi') return vLuigiAtt(r);
-  if (ownReg(centre) && q.get('names') === '1' && !GUEST) return vRegNames(centre);
+  if (ownReg(centre) && q.get('names') === '1' && !GUEST && regLead(centre)) return vRegNames(centre);
   const own = ownReg(centre);
   const d = q.get('d') || today(), grp = attGrp(q, centre), mode = attMode(q), month = mode === 'month', quick = mode === 'quick';
   const all = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp));
@@ -4361,7 +4361,7 @@ function vAttendance0(r) {
   ${attCheckTop(centre, grp, d)}
   <div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr${centre === 'Minsundu' ? '' : ' 1fr'}">
     <label class="f">Find a name<input class="in" id="attsearch" placeholder="Name, nickname or ID" value="${esc(UI.attq || '')}"></label>${filtBtn()}
-    ${centre === 'Skills' ? `<label class="f">Course<select class="in" data-filter="cl">${opt(SK_COURSES, q.get('cl'), 'All courses')}</select></label>` : own && own.classes ? `<label class="f">Class<select class="in" data-filter="cl">${opt(ccClassOpts(), q.get('cl'), 'All classes')}</select></label>` : centre !== 'Minsundu' ? nkzFilters(q) : ''}
+    ${centre === 'Skills' ? `<label class="f">Course<select class="in" data-filter="cl">${opt(skCourseList(), q.get('cl'), 'All courses')}</select></label>` : own && own.classes ? `<label class="f">Class<select class="in" data-filter="cl">${opt(ccClassOpts(), q.get('cl'), 'All classes')}</select></label>` : centre !== 'Minsundu' ? nkzFilters(q) : ''}
     <label class="f">Show<select class="in" data-filter="only">${opt([{ v: 'unmarked', l: 'Not marked yet' }].concat(attMarks(centre, grp).map(k => ({ v: k, l: ATT_L[k] }))), only, 'Everyone')}</select></label>
   </div>
   <div class="card" style="padding:6px 8px">
@@ -5341,7 +5341,7 @@ function luigiReportHtml(a, b, label) {
 }
 
 /* ---------- attendance: centre switch and the Luigi monthly sheets ---------- */
-function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || ownReg(k).keeper === USER.id || seesOverview())).map(k => `<a href="#" data-q="c=${k}&g=&only=&sec=&gr=&sg=" class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${(typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
+function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || regKeeps(k) || seesOverview())).map(k => `<a href="#" data-q="c=${k}&g=&only=&sec=&gr=&sg=" class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${(typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
 /* attIn is in nkwazi.js: a child is on the list of every centre he or she comes to */
 /* the three month grids of Luigi: one sheet each, one tap marks, a second tap clears */
 const L_MODE = { centre: { type: 'Drop-in', mark: 'C', total: 'Days in centre', tap: 'came to the centre', met: 'At the centre this month' }, day: { type: 'Day outreach', mark: 'S', total: 'Days on the street', tap: 'met on the street', met: 'Met on the street this month' }, night: { type: 'Night outreach', mark: 'S', total: 'Nights on the street', tap: 'slept on the street', met: 'Met at night this month' } };
@@ -5954,7 +5954,7 @@ function planReminder() {
 /* ---------- where to go, by centre ---------- */
 function myBoxes() { const a = staffAreas(USER); if (a.includes('Admin')) return ['Luigi', 'Minsundu', 'Nkwazi', 'All']; if (a.includes('Sports')) return a.every(k => k === 'Sports') ? ['Sports'] : ['Luigi', 'Minsundu', 'Nkwazi'].filter(k => a.includes(k)).concat(['Sports']); const out = []; for (const k of ['Luigi', 'Minsundu', 'Nkwazi']) if (a.includes(k)) out.push(k); if (['Family', 'School', 'Counseling'].some(k => a.includes(k))) out.unshift('All'); return out; }
 /* beta 1.54: who has no centre and keeps a register of their own (skills training, computer class) opens Attendance on that register, not on the first register of Minsundu */
-function defCentre() { if (typeof regOnly === 'function' && regOnly()) { const k = Object.keys(OWN_REGS).find(x => OWN_REGS[x].keeper === USER.id); if (k) return k; } const c = ['Minsundu', 'Nkwazi', 'Luigi'].find(k => hasFlag(k)); if (c) return c; if (typeof OWN_REGS === 'object' && USER) { const k = Object.keys(OWN_REGS).find(x => OWN_REGS[x].keeper === USER.id); if (k) return k; } return 'Minsundu'; }
+function defCentre() { if (typeof regOnly === 'function' && regOnly()) { const k = Object.keys(OWN_REGS).find(x => regKeeps(x)); if (k) return k; } const c = ['Minsundu', 'Nkwazi', 'Luigi'].find(k => hasFlag(k)); if (c) return c; if (typeof OWN_REGS === 'object' && USER) { const k = Object.keys(OWN_REGS).find(x => regKeeps(x)); if (k) return k; } return 'Minsundu'; }
 function defReport() { if (typeof regKeeps === 'function' && regKeeps('Class') && !seesOverview() && !staffAreas(USER).length) return 'CompClass'; if (typeof regKeeps === 'function' && regKeeps('Skills') && !seesOverview() && !staffAreas(USER).length) return 'SkillsRep'; const m = mainFlag(USER); if (['Family', 'School', 'Counseling', 'Luigi', 'Nkwazi', 'Sports'].includes(m)) return m; const c = myCentres()[0]; return m === 'Minsundu' || c === 'Minsundu' ? 'UCC' : c || 'Family'; }
 /* beta 1.54: the report of a section is sent by its own people (the centre for Luigi, Nkwazi, UCC and Youth; the section box for Family, School, Counselling). Before, any person could send the report of any section and close its month */
 function repMine(k, s) { s = s || USER; if (!s || GUEST) return false; if (typeof regOnly === 'function' && regOnly(s)) return false; /* beta 1.69 (the owner, 17/12): the teacher of an own register sends the report of no centre */ if (k !== 'Counseling' && counselMain(s)) return false; /* beta 1.84: the counsellor works in the centres and writes the report of Counselling only */ const a = staffAreas(s), need = k === 'UCC' || k === 'Youth' ? 'Minsundu' : k; return a.includes(need); }
@@ -5992,7 +5992,7 @@ function centreGuide(full) {
   /* beta 1.60: who keeps the computer class starts from it, as the people of a centre start from their centre */
   if (!full && !adm && !mine.length && typeof regKeeps === 'function' && (regKeeps('Class') || regKeeps('Skills'))) {
     const cc = regKeeps('Class') ? { k: 'Class', title: 'Computer class', sub: 'Students of every centre', color: 'var(--blue)', links: [['Register', '#/attendance?c=Class'], ['Students', '#/class/students'], ['Tests', '#/class/tests'], ['Report', '#/class/report']] }
-      : { k: 'Skills', title: 'Skills training', sub: 'Students of every centre', color: 'var(--blue)', links: [['Register', '#/attendance?c=Skills'], ['Students', '#/skills/students'], ['Intakes', '#/skills/intakes'], ['Results', '#/skills/results'], ['Applicants', '#/skills/applicants'], ['Report', '#/skills/report']] };
+      : { k: 'Skills', title: 'Skills training', sub: 'Students of every centre', color: 'var(--blue)', links: [['Register', '#/attendance?c=Skills'], ['Students', '#/skills/students']].concat(skTeacher() ? [] : [['Intakes', '#/skills/intakes'], ['Results', '#/skills/results'], ['Applicants', '#/skills/applicants'], ['Report', '#/skills/report']]) };
     return `<div id="guide"><p class="sec" style="margin:0 0 8px">Start here</p>${box(cc, true, true)}
       <details class="more" style="margin-top:10px"><summary>Centres and sections</summary><div class="grid g${Math.min(4, G.length)}" style="align-items:stretch;margin-top:10px">${G.map(g => box(g, false, false)).join('')}</div></details></div>`;
   }
@@ -6048,9 +6048,9 @@ const HIDE_FLAGS = ['Cases']; /* beta 1.84: the case studies are read by the adm
 /* two more accesses, given by the Education office (the owner, 30/11): the centre supervisor and the co-centre supervisor of a centre. Today they open the same things:
    the weekly plan of their centres, joining two files of one child, the protection notes of the children of their centre */
 const SUP_FLAGS = ['Sup', 'CoSup', 'Head'];
-const STAFF_FLAGS = [['Site', 'Site admin (changes the app)'], ['Admin', 'Education office (validates)'], ['Mgmt', 'Administration (overview)'], ['Cases', 'Reads case studies'], ['Sup', 'Centre supervisor'], ['CoSup', 'Co-centre supervisor'], ['Head', 'Head or co-head of a section'], ['CoHod', 'Co-head of department (corrects the counselling report)'], ['Minsundu', 'Minsundu'], ['Nkwazi', 'Nkwazi'], ['Luigi', 'Luigi'], ['Sports', 'Sports (all centres)'], ['Family', 'Family Section'], ['School', 'School Section'], ['Counseling', 'Counselling']];
+const STAFF_FLAGS = [['Site', 'Site admin (changes the app)'], ['Admin', 'Education office (validates)'], ['Mgmt', 'Administration (overview)'], ['Cases', 'Reads case studies'], ['Sup', 'Centre supervisor'], ['CoSup', 'Co-centre supervisor'], ['Head', 'Head or co-head of a section'], ['CoHod', 'Co-head of department (corrects the counselling report)'], ['Minsundu', 'Minsundu'], ['Nkwazi', 'Nkwazi'], ['Luigi', 'Luigi'], ['Sports', 'Sports (all centres)'], ['Skills', 'Skills training (teacher of a course)'], ['Family', 'Family Section'], ['School', 'School Section'], ['Counseling', 'Counselling']];
 const FLAG_LABEL = Object.fromEntries(STAFF_FLAGS);
-const FLAG_PRIORITY = ['Site', 'Admin', 'Mgmt', 'Family', 'School', 'Counseling', 'Sports', 'Minsundu', 'Nkwazi', 'Luigi'];
+const FLAG_PRIORITY = ['Site', 'Admin', 'Mgmt', 'Family', 'School', 'Counseling', 'Sports', 'Skills', 'Minsundu', 'Nkwazi', 'Luigi'];
 /* Names, roles and areas from the organigram v26, the staff rotation sheets (Jan-Mar 2026), the leave days list (June 2026), the weekend programmes and the section reports. */
 const STAFF_SEED = [];
 const LEGACY_AREA = { UCC: 'Minsundu', Youth: 'Minsundu', Luigi: 'Luigi', Nkwazi: 'Nkwazi', Family: 'Family', School: 'School', Counseling: 'Counseling', Sports: 'Sports' };
@@ -6136,19 +6136,24 @@ function myCentres(s) { const a = staffAreas(s || USER); return ['Minsundu', 'Lu
    the teacher of a register that takes students of every centre opens that register only, even with a centre ticked (the centre stays for the weekly plan he reads) */
 /* what the teacher of an own register is told on a page of a file that the people of the centres change */
 const RO_WORDS = 'This file is changed by the people of its centre, the Family, School and Counselling Sections, the supervisors and the heads.';
-function regOnly(s) { s = s || USER; return !!s && typeof OWN_REGS === 'object' && !seesOverview(s) && !isSup(s) && Object.values(OWN_REGS).some(R => R.cross && R.keeper === s.id); }
+/* beta 1.85 (the owner, 22/12: a person of the staff list "is the carpentry teacher"): the teacher of a course of the skills training has the box Skills training and the courses ticked
+   (s.courses). The teacher marks the students of these courses and reads their list; the head of skills training keeps the register, the intakes, the results, the applicants and the report */
+function skTeacher(s) { s = s || USER; return !!s && hasFlag('Skills', s) && OWN_REGS.Skills.keeper !== s.id && !seesOverview(s); }
+function skCoursesOf(s) { s = s || USER; return s && Array.isArray(s.courses) ? SK_COURSES.filter(x => s.courses.includes(x)) : []; }
+function skMineKid(k, c) { return k !== 'Skills' || !skTeacher() || skCoursesOf().includes(skCourse(c)); }
+function regOnly(s) { s = s || USER; return !!s && typeof OWN_REGS === 'object' && !seesOverview(s) && !isSup(s) && (Object.values(OWN_REGS).some(R => R.cross && R.keeper === s.id) || skTeacher(s) && !myCentres(s).length && !crossSec(s) && !hasFlag('Sports', s)); }
 /* who can open a new file: a person who works on one centre at least (the teacher of the computer class adds students to the register, with or without a file, and opens no file) */
 function kidNewCan(s) { if (mgmtOnly(s)) return false; return SECTION_KEYS.some(k => centreOpen(SECTIONS[k].centre, s)); }
 /* beta 1.84 (the owner, 22/12: "give the right permissions to everyone, account by account, by the area of work"): a person with no centre ticked was not limited, so a coach recorded the group
    activities of every centre and opened new files anywhere. Only Family, School and Counselling work in every centre without one ticked */
 function crossSec(s) { return ['Family', 'School', 'Counseling'].some(k => hasFlag(k, s)); }
-function centreOpen(k, s) { s = s || USER; if (!s) return false; if (seesOverview(s)) return true; if (regOnly(s)) { const R0 = typeof ownReg === 'function' ? ownReg(k) : null; return !!R0 && R0.keeper === s.id; } /* beta 1.60: a register that takes students of every centre is kept by its teacher alone */ const R = typeof ownReg === 'function' ? ownReg(k) : null; if (R && R.cross) return R.keeper === s.id; const m = myCentres(s); return m.length ? m.includes(CENTRE_OF_REG[k] || k) : crossSec(s); }
+function centreOpen(k, s) { s = s || USER; if (!s) return false; if (seesOverview(s)) return true; if (regOnly(s)) { const R0 = typeof ownReg === 'function' ? ownReg(k) : null; return !!R0 && regKeeps(k, s); } /* beta 1.60: a register that takes students of every centre is kept by its teacher alone */ const R = typeof ownReg === 'function' ? ownReg(k) : null; if (R && R.cross) return regKeeps(k, s); const m = myCentres(s); return m.length ? m.includes(CENTRE_OF_REG[k] || k) : crossSec(s); }
 /* beta 1.66 (the owner, 17/12: "to see yes, but taking the registers is only for who works in that centre"): who marks a register. The people of its centre,
    the keeper of a register of its own, who sees the overview. Before, a person with no centre ticked (a coach, a person with no box) took every register.
    The others read what the child did in the file (attSumBox) */
 /* beta 1.69 (the owner, 17/12, on the proposal of the role types: "only their things"): the Education office and the Administration read the registers and no longer mark them;
    a site admin still corrects every register. The teacher of an own register marks that register only, even with the box of a centre ticked */
-function regTake(k, s) { s = s || USER; if (!s || GUEST) return false; if (counselMain(s)) return false; /* beta 1.78: the counsellor reads the registers in the files */ if (!centreOpen(k, s)) return false; const R = typeof ownReg === 'function' ? ownReg(k) : null; if (R && R.keeper === s.id) return true; if (isSite(s) || s.admin) return true; /* beta 1.71 (the owner, 18/12: "the head of education has no right to take attendance, why? fix"): the Education office takes every register */ if (regOnly(s)) return false; return myCentres(s).includes(CENTRE_OF_REG[k] || k); }
+function regTake(k, s) { s = s || USER; if (!s || GUEST) return false; if (counselMain(s)) return false; /* beta 1.78: the counsellor reads the registers in the files */ if (!centreOpen(k, s)) return false; const R = typeof ownReg === 'function' ? ownReg(k) : null; if (R && regKeeps(k, s)) return true; if (isSite(s) || s.admin) return true; /* beta 1.71 (the owner, 18/12: "the head of education has no right to take attendance, why? fix"): the Education office takes every register */ if (regOnly(s)) return false; return myCentres(s).includes(CENTRE_OF_REG[k] || k); }
 /* a section of the group activities: a centre of the person, or a section whose box the person has */
 function secOpen(k, s) { s = s || USER; if (!s) return false; if (mgmtOnly(s)) return false; /* beta 1.69: the Administration records no group activity */ if (regOnly(s)) return !['Minsundu', 'Luigi', 'Nkwazi'].includes(CENTRE_OF_REG[k] || k) && hasFlag(k, s); /* beta 1.65: the teacher of such a register records no group activity of a centre */ if (k === 'School' && hasFlag('School', s)) return true; /* beta 1.84: here School is the School Section; as a register it is the community school of Nkwazi, so its people without Nkwazi were left out */ const c = CENTRE_OF_REG[k] || k; if (['Minsundu', 'Luigi', 'Nkwazi'].includes(c)) return centreOpen(c, s); return seesOverview(s) || hasFlag(k, s); }
 /* a person a task can go to: the same centre, a section that works across the centres, the Education office */
@@ -6190,6 +6195,7 @@ function roleList(s) { const a = staffAreas(s), L = [], head = a.includes('Head'
   for (const [k, w] of [['Family', 'Family Section'], ['School', 'School Section'], ['Counseling', 'Counselling Section']]) if (a.includes(k)) L.push(w + H());
   if (a.includes('Sports')) L.push((sportsAll(s) && sportsOf(s).length < sportsList().length ? 'Coach, ' + sportsOf(s).join(', ') + ', feedback on all sports' : sportsAll(s) ? 'Coach, all sports' : 'Coach, ' + (sportsOf(s).length && sportsOf(s).length < sportsList().length ? sportsOf(s).join(', ') : 'sports')) + H());
   if (typeof OWN_REGS === 'object') for (const R of Object.values(OWN_REGS)) if (R.keeper === s.id) L.push('Teacher, ' + R.label + H());
+  if (skTeacher(s)) L.push('Teacher, ' + (skCoursesOf(s).length ? skCoursesOf(s).join(', ') : 'Skills training'));
   if (a.includes('CoHod')) L.push('Co-head of department');
   if (counselMain(s) && myCentres(s).length) L.push('Works in ' + wfAnd(myCentres(s))); /* beta 1.78: the counsellor works in the centres, she is no educator there */
   else if (!regOnly(s)) for (const k of myCentres(s)) L.push('Educator, ' + k + (a.includes('Sup') ? ' (supervisor)' : a.includes('CoSup') ? ' (co-supervisor)' : H()));
@@ -6208,7 +6214,7 @@ function mergeStaff() {
 }
 /* Admin, who works where (beta 1.9.1, comment of the owner of 30/11: the header bar broke on three lines and ran off the page).
    Six columns with a header on one line; every box has its word beside it, so nobody follows a column down the page. On a phone each person is a block. */
-const FLAG_AREA = { Minsundu: 'Minsundu', Nkwazi: 'Nkwazi', Luigi: 'Luigi', Sports: 'Sports', Family: 'Family', School: 'School', Counseling: 'Counselling' };
+const FLAG_AREA = { Minsundu: 'Minsundu', Nkwazi: 'Nkwazi', Luigi: 'Luigi', Sports: 'Sports', Skills: 'Skills training', Family: 'Family', School: 'School', Counseling: 'Counselling' };
 function flagBox(s, k, label, self) { return `<label class="sflag"><input type="checkbox" data-staff="flag" data-flag="${k}" data-id="${esc(s.id)}"${staffAreas(s).includes(k) ? ' checked' : ''}${self && (k === 'Admin' || k === 'Site') ? ' disabled title="You cannot remove your own access"' : ACCESS_FLAGS.includes(k) && !isSite() ? ' disabled title="Only a site admin gives this access"' : ''}>${esc(label)}</label>`; }
 function flagChecks(s, self) { return `<td data-l="Access"><div class="sflags col">${ACCESS_FLAGS.filter(k => !HIDE_FLAGS.includes(k)).concat(SUP_FLAGS).map(k => flagBox(s, k, FLAG_LABEL[k], self)).join('')}</div></td><td data-l="Works in"><div class="sflags">${STAFF_FLAGS.filter(([k]) => !ACCESS_FLAGS.includes(k) && !SUP_FLAGS.includes(k)).map(([k]) => flagBox(s, k, FLAG_AREA[k] || FLAG_LABEL[k], self)).join('')}</div></td>`; }
 function staffTable() {
@@ -6229,6 +6235,7 @@ function staffPeople() {
       ${isSite() ? `<label class="f"><span>Gmail address${gaOn() ? '' : ' (for the sign-in with Google)'}</span><input class="in" type="email" data-staff="email" data-id="${esc(s.id)}" value="${esc(s.email || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email" aria-label="Gmail address of ${esc(s.name)}"></label>` : ''}
       ${group('Works in', `<div class="sflags">${STAFF_FLAGS.filter(([k]) => !ACCESS_FLAGS.includes(k) && !SUP_FLAGS.includes(k)).map(([k]) => flagBox(s, k, FLAG_AREA[k] || FLAG_LABEL[k], self(s))).join('')}</div>`)}
       ${staffAreas(s).includes('Sports') ? group('Sports of this person', `<div class="sflags">${[['*', 'Head of Sports: reads every sport and gives feedback']].concat(sportsList().map(x => [x, x])).map(([k, l]) => `<label class="sflag"><input type="checkbox" data-staff="sport" data-sport="${esc(k)}" data-id="${esc(s.id)}"${k === '*' ? (sportsAll(s) ? ' checked' : '') : (sportsOf(s).includes(k) && ((Array.isArray(s.sports) && s.sports.includes(k)) || sportsOf(s).length < sportsList().length) ? ' checked' : '')}>${esc(l)}</label>`).join('')}</div><p class="sub" style="margin:4px 0 0">This person takes the register and writes the reports of the sports ticked.${sportsAll(s) && sportsOf(s).length === sportsList().length ? ' No sport is ticked, so the head writes in all of them.' : ''}</p>`) : ''}
+      ${skTeacher(s) ? group('Courses of this teacher', `<div class="sflags">${SK_COURSES.map(x => `<label class="sflag"><input type="checkbox" data-staff="course" data-course="${esc(x)}" data-id="${esc(s.id)}"${skCoursesOf(s).includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}</div><p class="sub" style="margin:4px 0 0">This person takes the register of the students in the courses ticked.</p>`) : ''}
       ${group('Access', `<div class="sflags">${ACCESS_FLAGS.filter(k => !HIDE_FLAGS.includes(k)).concat(SUP_FLAGS).map(k => flagBox(s, k, FLAG_LABEL[k], self(s))).join('')}</div>`)}
       ${group('Confidential notes', `<label class="sflag"><input type="checkbox" data-staff="conf" data-id="${esc(s.id)}"${conf ? ' checked disabled title="Education office, administration, site admins and counsellors always see it"' : s.conf ? ' checked' : ''}>Sees them in all centres</label>`)}
       <div class="spfoot"><a href="#/children?who=${esc(s.id)}">${kids} ${kids === 1 ? 'person' : 'people'} followed</a>${isSite() && gaOn() && !REAL && s.active && !self(s) ? `<button class="btn sm" data-act="asenter" data-id="${esc(s.id)}" aria-label="Enter as ${esc(s.name)}">Enter as this person</button>` : ''}${self(s) ? '' : `<button class="btn sm" data-act="staffactive" data-id="${esc(s.id)}" aria-label="${s.active ? 'Set ' + esc(s.name) + ' as left' : 'Set ' + esc(s.name) + ' as active'}">${s.active ? 'Set as left' : 'Set as active'}</button>`}</div>
@@ -6237,7 +6244,7 @@ function staffPeople() {
 }
 function loginTiles() {
   const st = activeStaff(), groups = FLAG_PRIORITY.map(f => [f, st.filter(s => mainFlag(s) === f)]).concat([['', st.filter(s => !mainFlag(s))]]).filter(g => g[1].length);
-  const order = ['Site', 'Mgmt', 'Admin', 'Minsundu', 'Nkwazi', 'Luigi', 'Family', 'School', 'Counseling', 'Sports', ''];
+  const order = ['Site', 'Mgmt', 'Admin', 'Minsundu', 'Nkwazi', 'Luigi', 'Family', 'School', 'Counseling', 'Sports', 'Skills', ''];
   groups.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   return groups.map(([f, l]) => `<p class="sec" style="width:100%;text-align:left;margin:10px 0 0">${esc(f ? ({ Site: 'Site admins', Mgmt: 'Administration', Admin: 'Education Department' }[f] || FLAG_LABEL[f]) : 'Other staff')}</p><div class="staffgrid">${l.sort((a, b) => a.name.localeCompare(b.name)).map(s => `<button class="stile" data-act="login" data-id="${esc(s.id)}"><span class="av">${esc(initials(s.name))}</span>${esc(s.name)}<small>${esc(staffAreas(s).length > 1 ? areasText(s) : (s.role || areasText(s)))}</small></button>`).join('')}</div>`).join('');
 }
@@ -6245,9 +6252,10 @@ document.addEventListener('change', e => {
   const el = e.target; if (!el.dataset || !el.dataset.staff) return;
   const s = S.staff.find(x => x.id === el.dataset.id); if (!s) return;
   const said = () => toast('Saved: ' + s.name, 'ok');
-  if (el.dataset.staff === 'flag') { if (ACCESS_FLAGS.includes(el.dataset.flag) && !isSite()) { el.checked = !el.checked; return toast('Only a site admin gives this access', 'no'); } const a = new Set(staffAreas(s)); if (el.checked) a.add(el.dataset.flag); else a.delete(el.dataset.flag); s.areas = STAFF_FLAGS.map(x => x[0]).filter(k => a.has(k)); s.admin = s.areas.includes('Admin'); s.section = mainFlag(s) || 'Other'; save(); if (el.dataset.flag === 'Sports') { const y = window.scrollY; render(); window.scrollTo(0, y); } said(); }
+  if (el.dataset.staff === 'flag') { if (ACCESS_FLAGS.includes(el.dataset.flag) && !isSite()) { el.checked = !el.checked; return toast('Only a site admin gives this access', 'no'); } const a = new Set(staffAreas(s)); if (el.checked) a.add(el.dataset.flag); else a.delete(el.dataset.flag); s.areas = STAFF_FLAGS.map(x => x[0]).filter(k => a.has(k)); s.admin = s.areas.includes('Admin'); s.section = mainFlag(s) || 'Other'; save(); if (el.dataset.flag === 'Sports' || el.dataset.flag === 'Skills') { const y = window.scrollY; render(); window.scrollTo(0, y); } said(); }
   else if (el.dataset.staff === 'sport') { const k = el.dataset.sport, cur = new Set(Array.isArray(s.sports) && s.sports.length ? s.sports : (sportsAll(s) ? ['*'] : []).concat(sportsOf(s).length < sportsList().length ? sportsOf(s) : [])); if (el.checked) cur.add(k); else cur.delete(k);
     s.sports = (cur.has('*') ? ['*'] : []).concat(sportsList().filter(x => cur.has(x))); save(); const y = window.scrollY; render(); window.scrollTo(0, y); said(); }
+  else if (el.dataset.staff === 'course') { const cur = new Set(skCoursesOf(s)); if (el.checked) cur.add(el.dataset.course); else cur.delete(el.dataset.course); s.courses = SK_COURSES.filter(x => cur.has(x)); save(); const y = window.scrollY; render(); window.scrollTo(0, y); said(); }
   else if (el.dataset.staff === 'email') { /* beta 1.61: the address of the sign-in with Google; only a site admin writes it */
     if (!isSite()) { el.value = s.email || ''; return toast('Only a site admin writes the Gmail address', 'no'); }
     const raw = el.value.trim(), em = gaMail(raw);
@@ -6280,7 +6288,9 @@ function ownRegLabel(k) { const R = OWN_REGS[k]; return R ? R.label : k; }
 /* the skills training register is a draft until its database and its reports are seen (the owner, 11/12) */
 const REG_DRAFT = '<span class="cyp-tag cyp-tag--warn">Draft</span>';
 function regDraft(k) { const R = ownReg(k); return R && R.draft ? REG_DRAFT : ''; }
-function regKeeps(k, s) { s = s || USER; const R = ownReg(k); return !!R && !!s && R.keeper === s.id; }
+/* who works on a register of its own: its keeper and, for the skills training, the teacher of a course (beta 1.85). Who is on the list is for the keeper and the office (regLead) */
+function regKeeps(k, s) { s = s || USER; const R = ownReg(k); return !!R && !!s && (R.keeper === s.id || k === 'Skills' && skTeacher(s)); }
+function regLead(k) { return regTake(k) && !(k === 'Skills' && skTeacher()); }
 function regDropText(R) { return R.drop % 7 === 0 && R.drop >= 14 && R.drop !== 14 ? (R.drop / 7) + ' weeks' : R.drop + ' days'; }
 Object.defineProperty(CENTRE_LABEL, 'Skills', { enumerable: true, get() { return ownRegLabel('Skills'); } });
 Object.defineProperty(CENTRE_LABEL, 'Class', { enumerable: true, get() { return ownRegLabel('Class'); } });
@@ -6316,7 +6326,7 @@ function regExtBy(id) { id = String(id); for (const k of Object.keys(OWN_REGS)) 
 /* the people a register can hold, and the person of a mark: a file of Children or a student of the register alone */
 function attPool(centre) { const R = ownReg(centre); return R && R.ext ? S.children.concat(regExt(centre)) : S.children; }
 function attChild(id) { return child(id) || regExtBy(id); }
-function regKids(k) { return attPool(k).filter(c => isCurrent(c) && regHas(k, c)); }
+function regKids(k) { return attPool(k).filter(c => isCurrent(c) && regHas(k, c) && skMineKid(k, c)); }
 function regPut(k, id, on, why) { const x = regExtBy(id);
   if (x) { S.events.push({ id: uid('e'), type: 'Register student', reg: k, sid: x.id, name: x.name, surname: x.surname, sex: x.sex, from: x.from, since: x.since, on: !!on, why: why || '', date: today(), ts: Date.now(), by: USER.id }); return; }
   S.events.push({ id: uid('e'), childId: String(id), type: 'Register list', reg: k, on: !!on, why: why || '', date: today(), ts: Date.now(), by: USER.id }); }
@@ -6342,10 +6352,10 @@ function regDropBox(k) {
   const R = OWN_REGS[k]; if (!R || !R.drop || GUEST) return '';
   const L = regToDrop(k); if (!L.length) return '';
   return `<section class="card regdrop" id="regdrop"><h2>Absent for ${regDropText(R)} or more · ${L.length}</h2><p class="sub" style="margin:2px 0 8px">After ${regDropText(R)} absent with no reason a student leaves this course. The file in People stays open.</p>
-    ${L.map(x => `<div class="regdrow"><div class="w"><b>${esc(fullName(x.c))}</b><span>Absent since ${esc(fmtDate(x.run.since))} · ${x.run.days} days</span></div><button type="button" class="btn" data-ract="drop" data-k="${esc(k)}" data-id="${esc(x.c.id)}">Discharge from the register</button></div>`).join('')}</section>`;
+    ${L.map(x => `<div class="regdrow"><div class="w"><b>${esc(fullName(x.c))}</b><span>Absent since ${esc(fmtDate(x.run.since))} · ${x.run.days} days</span></div>${regLead(k) ? `<button type="button" class="btn" data-ract="drop" data-k="${esc(k)}" data-id="${esc(x.c.id)}">Discharge from the register</button>` : ''}</div>`).join('')}</section>`;
 }
 /* the names of a register: the same way of choosing children as everywhere, then one button */
-function regNamesBtn(k) { return ownReg(k) && !GUEST ? `<a class="btn" href="#/attendance?c=${esc(k)}&names=1">Students · ${regKids(k).length}</a>` : ''; }
+function regNamesBtn(k) { return ownReg(k) && !GUEST && regLead(k) ? `<a class="btn" href="#/attendance?c=${esc(k)}&names=1">Students · ${regKids(k).length}</a>` : ''; }
 function vRegNames(k) {
   const key = 'reg' + k; UI.regSel = UI.regSel && UI.regSel.k === k ? UI.regSel : { k, sel: new Set(regKids(k).filter(c => !c.ext).map(c => String(c.id))) };
   const draw = () => { const el = document.getElementById('regpick'); if (el) el.innerHTML = pickHtml(key, { sel: UI.regSel.sel, def: 'Minsundu', label: 'Tick the students', empty: 'Nobody matches, so change the register or type another name.' }); const n = document.getElementById('regn'); if (n) n.textContent = UI.regSel.sel.size; };
@@ -6357,7 +6367,7 @@ function vRegNames(k) {
 }
 function regNamesSave(o) {
   const k = o.k, R = ownReg(k); if (!R || !UI.regSel || UI.regSel.k !== k || GUEST) return;
-  if (!regTake(k)) return toast('Only who keeps this register changes it', 'no');
+  if (!regLead(k)) return toast('Only who keeps this register changes it', 'no');
   const now = new Set(regKids(k).filter(c => !c.ext).map(c => String(c.id))), want = UI.regSel.sel; let n = 0;
   for (const id of want) if (!now.has(id) && child(id)) { regPut(k, id, true); n++; }
   for (const id of now) if (!want.has(id)) { regPut(k, id, false, 'Taken off the list'); n++; }
@@ -6366,7 +6376,7 @@ function regNamesSave(o) {
 document.addEventListener('click', e => {
   const b = e.target.closest ? e.target.closest('[data-ract]') : null; if (!b || !USER || GUEST) return;
   const k = b.dataset.k, c = attChild(b.dataset.id), R = ownReg(k); if (!R || !c) return;
-  if (!regTake(k)) return toast('Only who keeps this register changes it', 'no');
+  if (!regLead(k)) return toast('Only who keeps this register changes it', 'no');
   if (b.dataset.ract === 'drop') {
     const run = regAbsentRun(k, c);
     askBox({ title: 'Discharge ' + fullName(c) + ' from ' + CENTRE_LABEL[k] + '?', body: (run ? 'Absent since ' + fmtDate(run.since) + ', ' + run.days + ' days. ' : '') + 'The student leaves this course. ' + (c.ext ? '' : 'The file in People stays open. ') + 'Put the name back from Students.', ok: 'Discharge from the register', okCls: 'pri', keep: 'Keep on the register' }).then(ok => { if (ok == null) return; regPut(k, c.id, false, 'Absent ' + regDropText(R)); save(); toast(fullName(c) + ' discharged from the course', 'ok'); render(); });
@@ -6726,6 +6736,8 @@ function centreKind(u) { return ['centre', 'sup', 'luigi'].includes(roleKind(u))
 /* the teacher of a register of their own (skills training, computer class): Register, Students, Report and Tasks in the bar */
 function regMine(u) { return typeof OWN_REGS === 'object' ? Object.keys(OWN_REGS).find(k => OWN_REGS[k].cross && regKeeps(k, u)) || '' : ''; }
 const REG_NAV = [['home', 'Home'], ['attendance', 'Register'], ['regstu', 'Students'], ['regrep', 'Report'], ['tasks', 'Tasks'], ['more', 'More']];
+/* beta 1.85: the teacher of a course has no report to write */
+function regNav() { return skTeacher() ? REG_NAV.filter(n => n[0] !== 'regrep') : REG_NAV; }
 function regHref(k) { const R = regMine(), b = R === 'Skills' ? 'skills' : 'class'; return k === 'attendance' ? 'attendance?c=' + R : k === 'regstu' ? b + '/students' : k === 'regrep' ? b + '/report' : k; }
 function regActive(r, dflt) { if (roleKind() !== 'reg') return dflt; const p = location.hash; return /\/students/.test(p) ? 'regstu' : /\/report/.test(p) ? 'regrep' : dflt; }
 const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['school', 'children', 'visits'], Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
@@ -6749,7 +6761,7 @@ const MORE_PAGES = ['cfeedback', 'planner', 'more', 'staff', 'logframe', 'sync',
 /* More (beta 1.18, the owner, 2/12: "slim, easy to understand everywhere; group and open with the arrow"). The same page on the phone and on the computer:
    four groups closed under their title, the first one open; a row is a name and one line of words. What is already in the bar is not repeated */
 function vMore() {
-  const pc = todoCount(), bar0 = isPhone() ? mnavItems() : roleKind() === 'reg' && regMine() ? REG_NAV.map(n => n[0]) : NAV.filter(n => navShow(n[0], seesOverview())).map(n => n[0]), bar = sportsMain() ? bar0.filter(k => isPhone() || (k !== 'children' && k !== 'visits')).concat(['players', 'activities'], isPhone() ? [] : ['spgroups']) : sportsCentre() && !isPhone() ? bar0.concat(['spgroups']) : bar0, out = k => !bar.includes(k), sports = seesOverview() || staffAreas(USER).includes('Sports');
+  const pc = todoCount(), bar0 = isPhone() ? mnavItems() : roleKind() === 'reg' && regMine() ? regNav().map(n => n[0]) : NAV.filter(n => navShow(n[0], seesOverview())).map(n => n[0]), bar = sportsMain() ? bar0.filter(k => isPhone() || (k !== 'children' && k !== 'visits')).concat(['players', 'activities'], isPhone() ? [] : ['spgroups']) : sportsCentre() && !isPhone() ? bar0.concat(['spgroups']) : bar0, out = k => !bar.includes(k), sports = seesOverview() || staffAreas(USER).includes('Sports');
   const item = (h, t, s, n) => `<a class="mitem" href="${h}"><span><b>${t}</b><small>${s}</small></span>${n ? `<span class="chip c-red">${n}</span>` : ''}${dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go')}</a>`;
   const group = (id, title, rows, first) => { const L = rows.filter(Boolean); return L.length ? fold('mg-' + id, title, `<div class="mlist">${L.join('')}</div>`, '', first) : ''; };
   const dev = isPhone() ? 'phone' : 'computer';
@@ -6768,7 +6780,7 @@ function vMore() {
     item('#/week', 'Weekly plan', seesOverview() ? 'The week, sector by sector' : 'Monday to Sunday in each centre'),
     out('activities') && sports ? item('#/activities', 'Activities', 'Sports and VET training') : ''], true)}
   ${typeof regKeeps === 'function' && regKeeps('Class') ? group('cc', 'Computer class', [item('#/attendance?c=Class', 'Register', 'Mark the students of today'), item('#/class/students', 'Students', regKids('Class').length + ' on the register, by class'), item('#/class/tests', 'Tests', 'Theory and practical'), item('#/class/report', 'Report', 'By term or by year')], regKeeps('Class')) : ''}
-  ${typeof skSees === 'function' && regKeeps('Skills') ? group('sk', 'Skills training', [item('#/attendance?c=Skills', 'Register', 'Mark the students of today'), item('#/skills/students', 'Students', regKids('Skills').length + ' on the register, by course'), item('#/skills/intakes', 'Intakes', 'Regular, TEVET Fund, CDF'), item('#/skills/results', 'Results', 'TEVETA, examination, certificates'), item('#/skills/applicants', 'Applicants', 'For the next intake'), item('#/skills/report', 'Report', 'Month by month')], regKeeps('Skills')) : ''}
+  ${typeof skSees === 'function' && regKeeps('Skills') ? group('sk', 'Skills training', [item('#/attendance?c=Skills', 'Register', 'Mark the students of today'), item('#/skills/students', 'Students', regKids('Skills').length + ' on the register, by course')].concat(skTeacher() ? [] : [item('#/skills/intakes', 'Intakes', 'Regular, TEVET Fund, CDF'), item('#/skills/results', 'Results', 'TEVETA, examination, certificates'), item('#/skills/applicants', 'Applicants', 'For the next intake'), item('#/skills/report', 'Report', 'Month by month')]), regKeeps('Skills')) : ''}
   ${group('kids', 'People and sections', [
     out('children') ? item('#/children', 'People', 'Find a person, open the profile') : '',
     out('school') ? item('#/school', 'Pupils by school', 'School visits and results per term') : '',
@@ -7287,6 +7299,7 @@ function teacherReg(k) { return k === 'School' || k === 'Literacy' || !!ownReg(k
 function attKey(c, centre) { return centre && centre !== centreOf(c) ? c.id + '@' + centre : String(c.id); }
 /* Minsundu keeps three registers: UCC and Youth (residents) and non-residents */
 function attIn(c, centre, grp) {
+  if (!skMineKid(centre, c)) return false; /* beta 1.85: the teacher of a course has the students of the course */
   if (c.ext) return c.ext === centre;
   if (!attCentres(c).includes(centre)) return false;
   if (grp === 'All') return true;
@@ -7348,7 +7361,7 @@ function attQuickBase(q) { const q2 = new URLSearchParams(q.toString()); q2.dele
 function attQuick(q, centre, grp, d) {
   const all = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp));
   let chips;
-  if (centre === 'Skills') chips = [['', 'All courses']].concat(SK_COURSES.map(x => [x, x])).map(([v, l]) => `<a href="#" data-q="cl=${esc(v)}" class="${(q.get('cl') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join('');
+  if (centre === 'Skills') chips = skCourseList().length < 2 ? '' : [['', 'All courses']].concat(skCourseList().map(x => [x, x])).map(([v, l]) => `<a href="#" data-q="cl=${esc(v)}" class="${(q.get('cl') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join('');
   else if (ownReg(centre) && ownReg(centre).classes) chips = [['', 'All classes']].concat(ccClassOpts().map(x => [x, x])).map(([v, l]) => `<a href="#" data-q="cl=${esc(v)}" class="${(q.get('cl') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join('');
   else if (centre !== 'Minsundu') { const pool = centre === 'Nkwazi' ? all.filter(c => nkzKeep(c, q)) : all, grades = uniq(pool.map(c => c.grade).filter(Boolean).map(String)).sort((x, y) => gradeSort(x) - gradeSort(y)); chips = [['', 'All classes']].concat(grades.map(g => [g, /^\d+$/.test(g) ? 'Grade ' + g : g])).map(([v, l]) => `<a href="#" data-q="gr=${esc(v)}" class="${(q.get('gr') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join(''); }
   else chips = attGroups(centre).map(([v, l]) => `<a href="#" data-q="g=${v}" class="${grp === v ? 'on' : ''}">${l}</a>`).join('');
@@ -10834,8 +10847,10 @@ const SK_KINDS = ['Regular (Trade Test)', 'TEVET Fund', 'CDF'];
 const SK_PAY = ['Cicetekelo', 'TEVET Fund', 'CDF', 'SOS', 'Family or self', 'Other'];
 const SK_FROM = ['School Section', 'Minsundu Youth', 'SOS', 'Radio or social media', 'Came by themselves', 'Other'];
 const SK_PARTS = [['progress', 'Progress'], ['teveta', 'TEVETA and partners'], ['challenges', 'Challenges']];
-function skCan() { return !!USER && !GUEST && centreOpen(SK); }
+function skCan() { return !!USER && !GUEST && centreOpen(SK) && !skTeacher(); }
 function skSees() { return !!USER && !GUEST && (skCan() || seesOverview()); }
+/* beta 1.85: the courses of the person who looks: all of them, or those of the teacher */
+function skCourseList() { return skTeacher() ? skCoursesOf() : SK_COURSES; }
 /* the course written in a file before 1.67 ("Skill or trade") read as one of the three courses */
 function skCourseGuess(t) { t = String(t || '').toLowerCase(); if (/auto|mechan|motor/.test(t)) return SK_COURSES[0]; if (/agri|farm|garden/.test(t)) return SK_COURSES[1]; if (/carpent|join|wood/.test(t)) return SK_COURSES[2]; return ''; }
 
@@ -10882,10 +10897,11 @@ function skPut(c, iid, patch) {
 /* ---------- pages ---------- */
 function skTabs(cur) {
   const T = [['reg', 'Register', '#/attendance?c=' + SK], ['students', 'Students', '#/skills/students'], ['intakes', 'Intakes', '#/skills/intakes'], ['results', 'Results', '#/skills/results'], ['applicants', 'Applicants', '#/skills/applicants'], ['report', 'Report', '#/skills/report']];
-  return `<nav class="seg cctabs sktabs" aria-label="Skills training">${T.map(([k, l, h]) => `<a href="${h}" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+  return `<nav class="seg cctabs sktabs" aria-label="Skills training">${(skTeacher() ? T.slice(0, 2) : T).map(([k, l, h]) => `<a href="${h}" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
 }
 function skClosed() { return `<div class="top"><div><h1>Skills training</h1></div></div><div class="card" style="max-width:640px"><p style="margin:0">The head of skills training and the Education office open these pages. The skills training of a person is in the file, under Skills training.</p></div>`; }
 function vSkills(r) {
+  if (skTeacher() && !GUEST && (!r.id || r.id === 'students')) return vSkStudents(r);
   if (!skSees()) return skClosed();
   if (r.id === 'intakes') return r.sub === 'new' ? vSkIntakeForm(r) : vSkIntakes(r);
   if (r.id === 'results') return vSkResults(r);
@@ -10915,16 +10931,16 @@ function skStudentRows(q) {
 }
 function vSkStudents(r) {
   const q = r.q, all = skKids(), L = skStudents(q), can = skCan(), I = skIntakes();
-  const tiles = SK_COURSES.map(co => { const k = all.filter(c => skCourse(c) === co), sx = sexSplit(k); return `<div class="tile"><b>${k.length}</b><span>${esc(co)}</span><span class="sub">M ${sx.m} · F ${sx.f}</span></div>`; }).join('');
+  const tiles = skCourseList().map(co => { const k = all.filter(c => skCourse(c) === co), sx = sexSplit(k); return `<div class="tile"><b>${k.length}</b><span>${esc(co)}</span><span class="sub">M ${sx.m} · F ${sx.f}</span></div>`; }).join('');
   const froms = uniq(all.map(c => skFrom(c).split(',')[0])).sort();
-  const filters = `<label class="f">Course<select class="in" data-filter="co">${opt(SK_COURSES, q.get('co'), 'All courses')}</select></label>
+  const filters = `${skCourseList().length < 2 ? '' : `<label class="f">Course<select class="in" data-filter="co">${opt(skCourseList(), q.get('co'), 'All courses')}</select></label>`}
     <label class="f">Intake<select class="in" data-filter="it">${opt(I.map(i => ({ v: i.iid, l: i.name })).concat([{ v: '-', l: 'No intake' }]), q.get('it'), 'All intakes')}</select></label>
     <label class="f">Comes from<select class="in" data-filter="fr">${opt(froms, q.get('fr'), 'Everywhere')}</select></label>
     <label class="f">Sex<select class="in" data-filter="sx">${opt([{ v: 'M', l: 'Male' }, { v: 'F', l: 'Female' }], q.get('sx'), 'All')}</select></label>`;
   return `<div class="top"><div><h1>Students · Skills training</h1><p class="lead">${all.length} students on the register.</p></div></div>
   ${skTabs('students')}
   <div class="grid g3 sk3">${tiles}</div>
-  ${can ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="#/attendance?c=${SK}&names=1">Add students from People</a><a class="btn" href="#/skills/ext">Add a student with no file</a>${I.length ? '' : '<a class="btn" href="#/skills/intakes/new">Write the first intake</a>'}</div>` : SK_RO}
+  ${can ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="#/attendance?c=${SK}&names=1">Add students from People</a><a class="btn" href="#/skills/ext">Add a student with no file</a>${I.length ? '' : '<a class="btn" href="#/skills/intakes/new">Write the first intake</a>'}</div>` : skTeacher() ? `<p class="sub" style="margin:0">${skCoursesOf().length ? 'The head of skills training adds the students and changes these records.' : 'No course is written in your account yet. The Education office writes it in Staff and settings.'}</p>` : SK_RO}
   <div class="card filters fold${UI.fopen ? ' open' : ''} ccfil"><label class="f">Find a name<input class="in" id="sksearch" type="search" autocomplete="off" placeholder="Name or ID" value="${esc(UI.skq || '')}"></label>${filtBtn()}${filters}</div>
   <section class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 id="skn">${L.length === all.length ? 'All the students' : L.length + ' of ' + all.length + ' students'}</h2><button class="btn sm" data-skact="xlstudents">Export in Excel</button></div>
     ${can ? '<p class="sub" style="margin:4px 0 8px">Choose the course, the intake and who pays beside each name. A student of the skills training is also on the computer class.</p>' : ''}
@@ -11232,7 +11248,7 @@ function wpBefore(centre, mon) { return wpAll().filter(e => e.centre === centre 
 function wkWriter(s, centre) { return !!s && staffAreas(s).includes(centre) && (centre === 'Sports' ? sportHeadAny(s) /* beta 1.58: the head of Sports and the heads of each sport */ : isSup(s) || !!s.prog); }
 /* beta 1.52 (the owner, 11/12: "all the Minsundu centres share the same weekly plan, written by the supervisor and the co-supervisor"): the plan of a centre is also
    the plan of who keeps one of its registers (skills training, computer class), with no box of the centre; reading only, the writers stay those of wkWriter */
-function wkAreas(s) { const a = staffAreas(s).slice(); if (s && typeof OWN_REGS !== 'undefined') for (const k of Object.keys(OWN_REGS)) if (OWN_REGS[k].keeper === s.id && CENTRE_OF_REG[k] && !a.includes(CENTRE_OF_REG[k])) a.push(CENTRE_OF_REG[k]); return a; }
+function wkAreas(s) { const a = staffAreas(s).slice(); if (s && typeof OWN_REGS !== 'undefined') for (const k of Object.keys(OWN_REGS)) if (regKeeps(k, s) && CENTRE_OF_REG[k] && !a.includes(CENTRE_OF_REG[k])) a.push(CENTRE_OF_REG[k]); return a; }
 function wkWriters(centre) { return (S.staff || []).filter(s => s.active !== false && wkWriter(s, centre)); }
 function wkWho(centre) { const W = wkWriters(centre).map(s => staffBase(s)), t = W.length > 1 ? W.slice(0, -1).join(', ') + ' and ' + W[W.length - 1] : W[0] || ''; return `<p class="sub wkwho">${centre === 'Minsundu' ? 'One plan for all of Minsundu. ' : ''}${t ? 'Written by ' + esc(t) + '.' : ''}</p>`; }
 function wpCan(centre) { return !!USER && !GUEST && WK_UNITS.includes(centre) && (!!USER.admin || isSite() || wkWriter(USER, centre)); }
@@ -12598,10 +12614,10 @@ function officeTag(kind, text) { return `<span class="cyp-tag cyp-tag--${kind}">
 function officeRegs(d) {
   const day = S.attendance[d] || {}, days = Object.keys(S.attendance).sort(), rows = [];
   for (const [ck, grp, label, cat] of OFFICE_REGS) { const centre = ck.split(':').pop();
-    const kids = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp)); if (!kids.length && !(ownReg(centre) && USER && ownReg(centre).keeper === USER.id)) continue;
+    const kids = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp)); if (!kids.length && !(ownReg(centre) && USER && regKeeps(centre))) continue;
     const keys = kids.map(c => attKey(c, centre)), marked = keys.filter(k => day[k] != null).length, present = keys.filter(k => day[k] === 'P').length;
     let last = ''; for (let i = days.length - 1; i >= 0 && !last; i--) { const x = S.attendance[days[i]] || {}; if (days[i] <= d && keys.some(k => x[k] != null)) last = days[i]; }
-    rows.push({ label: ownReg(centre) ? (ownReg(centre).cross ? CENTRE_LABEL[centre] : 'Minsundu · ' + CENTRE_LABEL[centre].toLowerCase()) : label, keeper: ownReg(centre) ? ownReg(centre).keeper : '', cat, n: kids.length, marked, present, last, href: `#/attendance?c=${centre}${centre === 'Minsundu' ? '&g=' + grp : ''}` });
+    rows.push({ label: ownReg(centre) ? (ownReg(centre).cross ? CENTRE_LABEL[centre] : 'Minsundu · ' + CENTRE_LABEL[centre].toLowerCase()) : label, mine: !!USER && regKeeps(centre), cat, n: kids.length, marked, present, last, href: `#/attendance?c=${centre}${centre === 'Minsundu' ? '&g=' + grp : ''}` });
   }
   const lu = S.outreach.filter(o => o.type === 'Drop-in' && !o.cancelled), luToday = lu.find(o => o.date === d), luLast = lu.map(o => o.date).filter(x => x <= d).sort().pop() || '';
   rows.unshift({ label: 'Luigi · drop-in centre', cat: 'luigi', n: null, marked: luToday ? (luToday.children || []).length : 0, present: luToday ? (luToday.children || []).length : 0, last: luLast, href: '#/attendance?c=Luigi' });
@@ -12713,7 +12729,7 @@ function tdRow(disc, title, detail, href, tag) { return `<a class="cyp-row cyp-r
 function tdRegs() {
   const a = staffAreas(USER), t = today(), cap = x => x.charAt(0).toUpperCase() + x.slice(1);
   const ro = typeof regOnly === 'function' && regOnly();
-  const L = officeRegs(t).filter(x => ro ? x.keeper && x.keeper === USER.id : a.includes('Luigi') && x.cat === 'luigi' || a.includes('Minsundu') && x.cat === 'minsundu' || a.includes('Nkwazi') && (x.cat === 'nkwazi' || x.cat === 'community-school') || x.keeper && x.keeper === USER.id); /* beta 1.51: a register kept by one person is on the Home of that person */
+  const L = officeRegs(t).filter(x => ro ? x.mine : a.includes('Luigi') && x.cat === 'luigi' || a.includes('Minsundu') && x.cat === 'minsundu' || a.includes('Nkwazi') && (x.cat === 'nkwazi' || x.cat === 'community-school') || x.mine); /* beta 1.51: a register kept by one person is on the Home of that person */
   const one = L.length > 1 && L.every(x => x.cat === L[0].cat && x.label.includes(' · ')) ? L[0].label.split(' · ')[0] : '';
   const rows = L.map(x => { const left = x.n == null ? null : x.n - x.marked;
     const tag = x.n == null ? (x.marked ? officeTag('ok', x.marked + ' on the sheet') : officeTag('warn', 'No sheet yet')) : !x.n ? officeTag('warn', 'Add the names') : left ? officeTag('warn', left + ' to mark') : officeTag('ok', x.present + ' present');
@@ -14781,7 +14797,7 @@ async function syncPost(body, cfg) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
   try { const ga = gaBody(), r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(Object.assign({ key: cfg.key }, ga, body)), signal: ctl.signal, redirect: 'follow' }); const j = await r.json();
     if (j && j.error === 'moved' && !cfg.hop && syncMoveOk(cfg.url, j.url)) { syncMoved(cfg, j.url); return await syncPost(plain, Object.assign({}, cfg, { url: j.url, hop: 1 })); }
-    if (plain.action === 'ping') gaLearn(j); if (j && j.error === 'signin') gaLost(ga.session || '');
+    if (plain.action === 'ping') gaLearn(j); if (j && j.error === 'signin') gaLost(ga.session || ''); if (j && j.renew) gaRenew(ga.session, j.renew);
     if (j && typeof j.now === 'number') { const was = clockBad(); SY.skew = j.now - Date.now(); if (clockBad() !== was) setTimeout(render, 0); }
     return await lockIn(plain, j, cfg); }
   finally { clearTimeout(to); }
@@ -15033,6 +15049,8 @@ function gaLost(sent) {
   if (!gaOn()) return; const cur = gaSess(); if (sent !== undefined && (cur ? cur.session : '') !== sent) return; const had = !!cur; if (!had && !USER && !REAL) return; /* already on the sign-in page: a refusal of a sending in the background changes nothing there */ if (had) gaSet(null); /* a window that sent no session leaves the session of the others alone */ asClear(); if (GUEST) return;
   USER = null; if (had) lsSet(USER_KEY, null); if (had) UI.gaErr = 'Sign in again with Google.'; setTimeout(render, 0); /* the first time there is nothing to say again, and a message already on the page stays */
 }
+/* beta 1.85 (the owner, 22/12): the database gives the session again for 30 days while the device has internet. Only for the session the call carried: after Sign out, or another sign-in, the answer changes nothing */
+function gaRenew(sent, r) { const s = gaSess(); if (!s || s.session !== sent || !r.session || !(r.until > s.until)) return; gaSet(Object.assign({}, s, { session: r.session, until: r.until })); }
 async function gaProbe() { if (IS_DEMO || !syncCfg() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return; try { await syncPost({ action: 'ping' }); } catch (e) {} }
 
 /* ---------- the page to sign in ---------- */
