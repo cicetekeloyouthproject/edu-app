@@ -780,6 +780,7 @@ body .hdmein .asm .asmback:hover{background:#FFE7A3}
 .rfdone .rfdl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e3e6ec)}
 .rfdone .rfdl:first-of-type{border-top:0}
 /* beta 1.78: Clear filters beside Filters, on the phone too */
+.flast{margin:8px 0 0}.flast .btn{max-width:100%;white-space:normal;text-align:left}
 .mfclear{display:inline-flex;align-items:center;gap:6px;align-self:end;order:99}.mfclear[hidden]{display:none!important}
 @media (max-width:899.98px){.filters.fold>.mfclear:not([hidden]),.filters.fold.open>.mfclear:not([hidden]){display:inline-flex;grid-column:1/-1;justify-content:center;order:0}}
 .cpmore{margin-top:12px}.cpmore>summary{list-style:none;cursor:pointer}.cpmore>summary::-webkit-details-marker{display:none}.cpmore[open]>summary{margin-bottom:12px}
@@ -1727,6 +1728,16 @@ body.cyp-commenting .hd #fbbtn.cyp-appbar__action{visibility:hidden}
 .pmini__foot b{color:var(--ink)}
 .wkrow.wk4,.wkhead.wk4{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) 96px}
 @media (max-width:599.98px){.pcols{grid-template-columns:1fr}.pfact b{font-size:22px}}
+.pcol,.pquote,.pcard__name{overflow-wrap:anywhere}
+/* the profile of a player for a coach on a computer (beta 1.93): first in the file and larger */
+.card.more.pbig>summary{font:var(--type-heading-2) var(--font-display);color:var(--ink)}
+.pbig .pcard{border-width:4px 0 0;border-radius:0;padding:var(--space-4) 0 var(--space-2);gap:var(--space-4)}
+.pbig .pcard__name b{font:var(--type-heading-1) var(--font-display)}
+.pbig .pcard__name small{font:var(--type-body) var(--font-text);font-size:18px}
+.pbig .plev{gap:var(--space-2)}.pbig .plev__s i{height:16px;border-radius:8px}.pbig .plev__s small{font-size:16px;line-height:1.5}
+.pbig .pfacts,.pbig .pcols{gap:var(--space-4)}
+.pbig .pfact{padding:var(--space-4)}.pbig .pfact b{font-size:40px}.pbig .pfact small{font-size:16px}
+.pbig .pcol{padding:var(--space-4)}.pbig .pcol p:not(.label-caps),.pbig .pquote{font-size:18px;line-height:1.5}
 /* interactive report of the year: chapters in two rows, the year and the month, wrapping (25/11) */
 .cyp-nav--chapters.st-nav2{flex-direction:column;gap:0;overflow:visible;padding:var(--space-1) var(--space-4)}
 .st-nav2 .st-navg{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-1)}
@@ -2804,7 +2815,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.91';
+const VERSION = 'beta 1.93';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3766,7 +3777,7 @@ function vHome(r) {
   const bar = (n, d, col) => `<div class="bar" style="margin:10px 0 4px"><div style="width:${d ? Math.min(100, pct(n, d)) : 0}%;background:${col}"></div></div>`;
   /* the numbers of the programme, with their month and their filter: open for the Education admins on a computer, a closed box for everyone else and on phones */
   const numOpen = (seesOverview() && !isPhone()) || r.q.has('f') || r.q.has('m');
-  const numCtl = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><div class="seg" role="group" aria-label="People shown">${[['all', 'All'], ['res', 'Residents'], ['tra', 'In transit'], ['non', 'Non-residents']].map(([k, l]) => `<a href="#" data-q="f=${k}" class="${filt === k ? 'on' : ''}">${l}</a>`).join('')}</div>${monthPicker(m)}</div>`;
+  const numCtl = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><div class="seg" role="group" aria-label="People shown">${[['all', 'Everyone'], ['res', 'Residents'], ['tra', 'In transit'], ['non', 'Non-residents']].map(([k, l]) => `<a href="#" data-q="f=${k}" class="${filt === k ? 'on' : ''}">${l}</a>`).join('')}</div>${monthPicker(m)}</div>`;
   return `<div class="top"><div><h1>Home</h1><p class="lead"></p></div></div>
   ${offlineCard()}
   ${installCard(true)}
@@ -3880,14 +3891,14 @@ function childRows(list) { const lcs1 = lcsOn();
 function abaSeg(q, key) {
   if (!USER || GUEST || !(hasFlag('Family') || seesOverview())) return '';
   const on = q.get(key) === 'ABA', n = S.children.filter(c => isAba(c) && c.status !== 'Closed').length;
-  return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="ABA"><a href="#" data-q="${key}=" class="${on ? '' : 'on'}">All people</a><a href="#" data-q="${key}=ABA" class="${on ? 'on' : ''}">ABA (distance adoption) · ${n}</a></div>${n ? '' : '<p class="sub" style="margin:4px 0 0">No file is ticked ABA yet. The tick is in the file of the person: Edit the file, Programmes.</p>'}</div>`;
+  return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="ABA"><a href="#" data-q="${key}=" class="${on ? '' : 'on'}">Everyone</a><a href="#" data-q="${key}=ABA" class="${on ? 'on' : ''}">ABA (distance adoption) · ${n}</a></div>${n ? '' : '<p class="sub" style="margin:4px 0 0">No file is ticked ABA yet. The tick is in the file of the person: Edit the file, Programmes.</p>'}</div>`;
 }
 /* beta 1.91 (the owner, 23/12: "another list, externals, with those of the sports who are non-residents"; two centres had closed the files of players they did not
    have on their registers): the list of the people who come from outside only for sport is one tap away in People, for everyone. ABA stays for who had it */
 function pplSeg(q) {
   const n = GUEST ? 0 : S.children.filter(c => !inProject(c) && c.status !== 'Closed').length, ext = q.get('section') === 'Others'; if (!n && !ext) return abaSeg(q, 'grp');
   const seesAba = hasFlag('Family') || seesOverview(), aba = seesAba && q.get('grp') === 'ABA', a = (dq, on, l) => `<a href="#" data-q="${dq}" class="${on ? 'on' : ''}">${l}</a>`;
-  return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="Lists of people">${a((ext ? 'section=&' : '') + 'grp=', !ext && !aba, 'All people')}${seesAba ? a('grp=ABA' + (ext ? '&section=' : ''), aba, 'ABA (distance adoption) · ' + S.children.filter(c => isAba(c) && c.status !== 'Closed').length) : ''}${a('section=Others' + (aba ? '&grp=' : ''), ext, 'Externals · ' + n)}</div>${ext ? '<p class="sub" style="margin:4px 0 0">People who come from outside only for sport. They are on the registers of their sport. The registers and the totals of the centres leave them out.</p>' : ''}</div>`;
+  return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="Lists of people">${a((ext ? 'section=&' : '') + 'grp=', !ext && !aba, 'Everyone')}${seesAba ? a('grp=ABA' + (ext ? '&section=' : ''), aba, 'ABA (distance adoption) · ' + S.children.filter(c => isAba(c) && c.status !== 'Closed').length) : ''}${a('section=Others' + (aba ? '&grp=' : ''), ext, 'Externals · ' + n)}</div>${ext ? '<p class="sub" style="margin:4px 0 0">People who come from outside only for sport. They are on the registers of their sport. The registers and the totals of the centres leave them out.</p>' : ''}</div>`;
 }
 function vChildren(r) {
   const q = r.q; const list = filteredChildren(q);
@@ -4087,11 +4098,12 @@ function vChild(r) {
     ${actsHtml}</div>
   ${referBox(c)}
   ${whereHtml(c)}
+  ${playerBig(c) ? playerBox(c, true) : ''}
   ${actBoxes(c)}
   ${attSumBox(c)}${typeof skFileBox === 'function' ? skFileBox(c) : ''}
   ${schoolBox(c)}
   ${lite ? '' : monthlyBox(c)}
-  ${playerBox(c)}
+  ${playerBig(c) ? '' : playerBox(c)}
   ${caseBox(c)}
   ${lite ? '' : docsBox(c)}
   ${c.sameAs && child(c.sameAs) ? `<div class="note">Probably the same person as <a href="#/child/${esc(c.sameAs)}">${esc(fullName(child(c.sameAs)))}, ID ${esc(kidId(child(c.sameAs)) || c.sameAs)}</a> in ${esc(SECTIONS[child(c.sameAs).section].label)}: same name and a similar age. Check with the section before using two files.</div>` : ''}
@@ -4309,7 +4321,9 @@ function vVisits(r) {
   ${body}`;
 }
 
-function attGrp(q, centre) { const g = q.get('g'); return centre === 'Minsundu' ? (['UCC', 'Youth', 'Non-resident', 'All'].includes(g) ? g : 'UCC') : attGroups(centre).some(x => x[0] === g) ? g : 'All'; }
+/* beta 1.92 (the owner, 23/12: "when you open Check the register the first page is not Everyone; it must be a constant inside the app"): a list of people opens on
+   Everyone and Everyone is the first button of its row; the other buttons take people out. Before, the register of Minsundu opened on UCC */
+function attGrp(q, centre) { const g = q.get('g'); return attGroups(centre).some(x => x[0] === g) ? g : 'All'; }
 function attKids(q, plain) {
   const centre = q.get('c') || defCentre(), grp = attGrp(q, centre), sec = '', only = q.get('only'), d = q.get('d') || today();
   const day = S.attendance[d] || {};
@@ -4379,7 +4393,7 @@ function vAttendance0(r) {
   <div class="attctl">
     ${ph ? `<div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg(centre)}<p class="sec" style="margin:0">Another group, day or view</p>` : quick ? `<details class="qctl" open><summary>Change group, day or view</summary>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${own ? (own.classes || own.home ? '' : regNamesBtn(centre)) : `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${l} · ${S.children.filter(c => isCurrent(c) && attIn(c, centre, k)).length}</a>`).join('')}</div>`}
     <input class="in" type="date" value="${d}" max="${today()}" data-filter="d" style="width:auto" aria-label="Another day">
-    <div class="seg" role="group" aria-label="How to mark"><a href="#" data-q="av=quick" class="${quick ? 'on' : ''}">Quick marking</a><a href="#" data-q="av=day" class="${mode === 'day' ? 'on' : ''}">Full list</a><a href="#" data-q="av=month" class="${month ? 'on' : ''}">Month register</a></div>${RF_CENTRES.includes(centre) && !GUEST && (regTake(centre) || seesOverview()) ? `<a class="btn" id="rflink" href="#/regfix?c=${esc(centre)}${grp && grp !== 'All' ? '&g=' + esc(grp) : ''}">Check the register</a>` : ''}${binLink(binOfReg(centre))}</div>${ph ? '</div>' : quick ? '</details>' : ''}</div>
+    <div class="seg" role="group" aria-label="How to mark"><a href="#" data-q="av=quick" class="${quick ? 'on' : ''}">Quick marking</a><a href="#" data-q="av=day" class="${mode === 'day' ? 'on' : ''}">Full list</a><a href="#" data-q="av=month" class="${month ? 'on' : ''}">Month register</a></div>${RF_CENTRES.includes(centre) && !GUEST && (regTake(centre) || seesOverview()) ? `<a class="btn" id="rflink" href="#/regfix?c=${esc(centre)}">Check the register</a>` : ''}${binLink(binOfReg(centre))}</div>${ph ? '</div>' : quick ? '</details>' : ''}</div>
   ${centre === 'Nkwazi' && !quick ? nkzSchoolSeg(q) : ''}
   ${own ? regDropBox(centre) : ''}
   ${quick ? attQuick(q, centre, grp, d) + attWho(centre) + attCheckTop(centre, grp, d) : `${attWho(centre)}
@@ -4460,7 +4474,7 @@ function vReports(r) {
   ${!def.quarterly && p === 'M' && !aba && repState(m, k).state === 'back' ? repCard(k, m) : ''}
   <section class="card">
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
-      <div><h2>${esc(def.label)}${aba ? ' · ABA people only' : ''} · ${esc(def.quarterly ? quarterOf(m).label : rg.label)}</h2>${typeof dueOf === 'function' && REP_SEC.includes(k) && !aba && ['M', 'Q', 'Y'].includes(def.quarterly ? 'Q' : p) ? `<p class="sub repdue" style="margin:4px 0 0">${esc(dueLine(duePer(def.quarterly ? 'Q' : p, m), k))}${dueCan() ? ' · <a href="#/repdue">Change the deadlines</a>' : ''}</p>` : ''}${canAba ? `<div class="seg" role="group" aria-label="All people or ABA" style="margin:8px 0 2px"><a href="#" data-q="aba=" class="${aba ? '' : 'on'}">All people</a><a href="#" data-q="aba=1" class="${aba ? 'on' : ''}">ABA only (distance adoption) · ${S.children.filter(c => isAba(c) && c.status !== 'Closed').length}</a></div>` : ''}<p class="sub" style="margin:4px 0 0">${def.note ? esc(def.note) + ' ' : ''}</p></div>
+      <div><h2>${esc(def.label)}${aba ? ' · ABA people only' : ''} · ${esc(def.quarterly ? quarterOf(m).label : rg.label)}</h2>${typeof dueOf === 'function' && REP_SEC.includes(k) && !aba && ['M', 'Q', 'Y'].includes(def.quarterly ? 'Q' : p) ? `<p class="sub repdue" style="margin:4px 0 0">${esc(dueLine(duePer(def.quarterly ? 'Q' : p, m), k))}${dueCan() ? ' · <a href="#/repdue">Change the deadlines</a>' : ''}</p>` : ''}${canAba ? `<div class="seg" role="group" aria-label="Everyone or ABA" style="margin:8px 0 2px"><a href="#" data-q="aba=" class="${aba ? '' : 'on'}">Everyone</a><a href="#" data-q="aba=1" class="${aba ? 'on' : ''}">ABA only (distance adoption) · ${S.children.filter(c => isAba(c) && c.status !== 'Closed').length}</a></div>` : ''}<p class="sub" style="margin:4px 0 0">${def.note ? esc(def.note) + ' ' : ''}</p></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap" id="repbtns"><button class="btn sm pri" data-act="wordreport" data-title="${esc(def.label)}" data-period="${esc(def.quarterly ? quarterOf(m).label : rg.label)}" data-name="${esc(k + (aba ? '-ABA' : '') + '-report-' + (p === 'M' ? m : rg.a.slice(0, 7) + '-to-' + rg.b.slice(0, 7)))}" aria-label="Download the report in Word">Download in Word</button>${lookMenu('Export', 'More ways to export the report', `<a class="btn sm" href="#/story">Interactive report</a><button class="btn sm" data-act="copytable">Copy table</button>${k === 'Luigi' ? '<button class="btn sm" data-lact="xlreport">Export in Excel</button><button class="btn sm" data-lact="xlreportn">Export in Excel with names</button><button class="btn sm" data-lact="xlind">Export the children and their indicators</button>' : `<button class="btn sm" data-act="csvtable" data-name="${esc(k + (aba ? '-ABA' : '') + '-' + (p === 'M' ? m : rg.a.slice(0, 7) + '-to-' + rg.b.slice(0, 7)))}">Export in Excel</button>${def.rows ? '<button class="btn sm" data-act="xlnames">Export in Excel with names</button>' : ''}`}${canAba ? `<button class="btn sm" data-mact="abasheet" data-y="${m.slice(0, 4)}">Export in Excel: scheda ABA ${m.slice(0, 4)} (italiano)</button>` : ''}<button class="btn sm" data-act="print">Print</button>`, '', 'repmore')}</div>
     </div>
     <div style="margin-top:12px">${body}</div>
@@ -5067,9 +5081,9 @@ document.addEventListener('input', e => {
 });
 /* beta 1.25 (the owner, 3/12): an installed app on a computer has no arrows of the browser; Back in the blue bar goes to the page before, inside the app only */
 /* beta 1.26 (the owner, 3/12): Forward too. Each page opened in the app gets its place in the history (history.state.cyp): Back works while there is a page before, Forward while there is a page after; a new page drops the pages after */
-function histInit() { const s = history.state; if (s && typeof s.cyp === 'number') { UI.hcur = s.cyp; UI.htop = Math.max(UI.htop || 0, s.cyp); } else { UI.hcur = 0; UI.htop = 0; try { history.replaceState({ cyp: 0 }, ''); } catch (e) {} } }
+function histInit() { const s = history.state; if (s && typeof s.cyp === 'number') { UI.hcur = s.cyp; UI.htop = Math.max(UI.htop || 0, s.cyp); } else { UI.hcur = 0; UI.htop = 0; try { history.replaceState({ cyp: 0, q0: location.hash }, ''); } catch (e) {} } UI.hq0 = (history.state || {}).q0 || ''; }
 histInit();
-window.addEventListener('hashchange', () => { const s = history.state; if (s && typeof s.cyp === 'number') UI.hcur = s.cyp; else { UI.hcur = (UI.hcur || 0) + 1; UI.htop = UI.hcur; try { history.replaceState({ cyp: UI.hcur }, ''); } catch (e) {} } });
+window.addEventListener('hashchange', e => { const s = history.state, back = !!s && typeof s.cyp === 'number'; if (back) UI.hcur = s.cyp; else { UI.hcur = (UI.hcur || 0) + 1; UI.htop = UI.hcur; try { history.replaceState({ cyp: UI.hcur, q0: location.hash }, ''); } catch (x) {} } fleave(e, back); UI.hq0 = (history.state || {}).q0 || ''; });
 window.addEventListener('hashchange', () => { UI.photoPending = null; UI.photoFor = ''; /* beta 1.65: a photo chosen and not saved does not follow the person to another form */ if (!(IS_DEMO && TT && TT.nav)) window.scrollTo(0, 0); render(); });
 
 const CHILD_COLS = [
@@ -5869,7 +5883,7 @@ function visitChooser(q, m) {
   return `<details class="card vchoose" id="vchoose"${isPhone() ? '' : ' open'}>
     <summary><span class="vnow">Showing: <b>${esc(team === 'all' ? 'all sections' : team === 'Others' ? 'Others' : teamLabel(team))}</b> · <b>${esc(centre === 'all' ? 'people of all centres' : 'people of ' + CENTRE_LABEL[centre])}</b></span><span class="btn sm vchg">Change</span></summary>
     <div><p class="vq">1 · Section that visits</p><div class="tbtns" role="group" aria-label="Who does the visits">${tBtn('Family', 'Family Section')}${tBtn('School', 'School Section')}<a href="#" data-q="vt=Others&vc=" class="tbtn${team !== 'Family' && team !== 'School' ? ' on' : ''}">Others</a></div></div>
-    <div><p class="vq">2 · Centre of the people</p><div class="cbtns" role="group" aria-label="Centre of the person">${['Luigi', 'Minsundu', 'Nkwazi'].filter(k => !(noLuigi(team) && k === 'Luigi')).map(k => cBtn(k, CENTRE_LABEL[k], CENTRE_COLOR[k])).join('')}${cBtn('all', 'All centres', '#73726E')}</div></div>
+    <div><p class="vq">2 · Centre of the people</p><div class="cbtns" role="group" aria-label="Centre of the person">${cBtn('all', 'All centres', '#73726E')}${['Luigi', 'Minsundu', 'Nkwazi'].filter(k => !(noLuigi(team) && k === 'Luigi')).map(k => cBtn(k, CENTRE_LABEL[k], CENTRE_COLOR[k])).join('')}</div></div>
   </details>`;
 }
 /* ---------- planner: the children as faces, longest without a visit first; a tap puts in or takes out of the plan ---------- */
@@ -5887,7 +5901,7 @@ function planPool(team, centre) {
     return { c, last, never: !last, late: !!(vi && !vi.never && vi.late >= 0), follow: c.status === 'Follow-up', action: act.has(String(c.id)), refer: ref.get(String(c.id)) || null };
   }).sort((a, b) => (b.refer ? 1 : 0) - (a.refer ? 1 : 0) || (a.last || '').localeCompare(b.last || '') || (a.c.entryDate || '').localeCompare(b.c.entryDate || '') || bySurname(a.c, b.c));
 }
-const PLAN_F = [['', 'All', () => true], ['refer', 'Referred', x => !!x.refer], ['late', 'Late', x => x.late], ['never', 'Never visited', x => x.never], ['follow', 'Follow-up', x => x.follow], ['action', 'Action open', x => x.action]];
+const PLAN_F = [['', 'Everyone', () => true], ['refer', 'Referred', x => !!x.refer], ['late', 'Late', x => x.late], ['never', 'Never visited', x => x.never], ['follow', 'Follow-up', x => x.follow], ['action', 'Action open', x => x.action]];
 function planGrid(m, team, centre) {
   const q = route().q, term = (UI.planq || '').trim().toLowerCase();
   const pool = planPool(team, term ? 'all' : centre), pf = PLAN_F.some(f => f[0] === q.get('pf')) ? q.get('pf') : '';
@@ -5913,7 +5927,7 @@ function planPicker(m, team, centre) {
   const schools = sch ? `<p class="vq" style="margin:0 0 2px">Schools</p><p class="sub" style="margin:0 0 8px">Tap a school to put all its pupils in the plan. Tap again to take them out.</p><div class="sgrid">${Object.entries(bySch).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(sTile).join('') || '<p class="empty">No pupil with a school written.</p>'}</div><details id="psingle" class="psingle"${UI.psingle || UI.planq ? ' open' : ''}><summary>Choose single pupils</summary>` : '';
   return `<div class="ppick" id="ppick" data-m="${m}" data-team="${team}" data-centre="${centre}">
     <input class="in qsearch" id="plansearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a person by name" value="${esc(UI.planq || '')}" style="margin-bottom:8px">${schools}
-    <div class="pfil"><div class="seg" role="group" aria-label="Centre">${centres.map(k => `<a href="#" data-q="vc=${k}&pcmp=&pall=" class="${centre === k ? 'on' : ''}">${esc(CENTRE_LABEL[k])}</a>`).join('')}<a href="#" data-q="vc=all&pcmp=&pall=" class="${centre === 'all' ? 'on' : ''}">All centres</a></div>
+    <div class="pfil"><div class="seg" role="group" aria-label="Centre"><a href="#" data-q="vc=all&pcmp=&pall=" class="${centre === 'all' ? 'on' : ''}">All centres</a>${centres.map(k => `<a href="#" data-q="vc=${k}&pcmp=&pall=" class="${centre === k ? 'on' : ''}">${esc(CENTRE_LABEL[k])}</a>`).join('')}</div>
       <div class="seg" role="group" aria-label="Which people">${PLAN_F.filter(([k, l, f]) => !k || k === pf || base.some(f)).map(([k, l, f]) => `<a href="#" data-q="pf=${k}&pall=" class="${pf === k ? 'on' : ''}">${l} · ${base.filter(f).length}</a>`).join('')}</div>
       <select class="in" data-filter="pcmp" aria-label="Compound" style="width:auto">${opt(Object.entries(places).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ v: k, l: k + ' · ' + n })), cmp, 'All compounds')}</select></div>
     <p class="sub" style="margin:8px 0 0">People longest without a visit come first. Tap a person to add them to the plan. Tap again to take them out. Purple ring: referred by a colleague. Red: late. Orange: never visited.</p>
@@ -6661,7 +6675,7 @@ function overviewData() {
     lines.push(...planLines('School'));
     const t = targetOf(m, 'schoolVisits'), done = S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit').length;
     { const kidsSeen = uniq(S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit').map(v => String(v.childId))).length, trips = schoolTrips(a, b).length; lines.push(L(kidsSeen + (t ? ' / ' + t : ''), `${kidsSeen === 1 && !t ? 'pupil' : 'pupils'} monitored at school in ${fmtMonth(m)}${t ? ' (target)' : ''} · ${trips} school ${trips === 1 ? 'visit' : 'visits'}`, '#/visits?vt=School', 'info')); }
-    { const tn = termNow(), sl = schoolsLeft(tn); if (sl.all) lines.unshift(L(sl.left, 'of ' + sl.all + (tn.hol ? ' schools not visited in ' + termLabel(tn) + ' (school holidays now)' : ' schools not visited yet in ' + termLabel(tn)), '#/school?show=nosch', sl.left && !tn.hol ? 'orange' : 'info')); }
+    { const tn = termNow(), sl = schoolsLeft(tn); if (sl.all) lines.unshift(L(sl.left, 'of ' + sl.all + (tn.hol ? ' schools not visited in ' + termLabel(tn) + ' (school holidays now)' : ' schools not visited yet in ' + termLabel(tn)), '#/school?ty=out&show=nosch', sl.left && !tn.hol ? 'orange' : 'info')); }
     { const tl = tgTodo('School', m); if (tl) lines.unshift(tl); }
     lvLine(lines); repDueLine(lines, ['School']); referLine(lines, 'School'); backLine(lines, 'School'); cards.push({ k: 'School', title: 'School Section', color: '#73726E', lines }); }
   // Counseling
@@ -6869,12 +6883,43 @@ function fclearOn() {
   const q = route().q; if (fclearKeys().some(k => q.get(k) && q.get(k) !== FDEF[k])) return true;
   return Object.keys(FSEARCH).some(id => { const i = document.getElementById(id); return !!i && !!String(i.value || '').trim(); });
 }
-function fclearSync() { const on = fclearOn(); document.querySelectorAll('.mfclear').forEach(b => { b.hidden = !on; }); }
+function fclearSync() { const on = fclearOn(); document.querySelectorAll('.mfclear').forEach(b => { b.hidden = !on; }); flastDraw(); }
 function fclearDo() {
   for (const [id, k] of Object.entries(FSEARCH)) { if (document.getElementById(id)) UI[k] = ''; }
   const ch = {}; for (const k of fclearKeys()) ch[k] = ''; ch.call = ''; setQuery(ch); toast('Filters cleared', 'ok');
 }
 document.addEventListener('input', e => { if (e.target && FSEARCH[e.target.id]) setTimeout(fclearSync, 0); });
+/* beta 1.92 (the owner, 23/12: "when I search something, open it and then go back, the filter stays set; make it as user friendly as possible"): a page left behind drops the
+   words of its search, and a list of people opened again with Back (FBACK) has no filter chosen on it: it shows everyone, as the first time. What the address of a link asked
+   (q0, kept in history.state) stays, and so do the choices that say which list it is (FKEEP, the centre of Monitoring): a register keeps its centre, day, group and class.
+   "Last search" under the filters puts the words and the filters back in one tap: it is there until the page is left again */
+const FBACK = ['children', 'visits', 'players', 'school', 'bin', 'class', 'skills'], FWORDS = Object.values(FSEARCH).concat(['rfq', 'poq', 'pnq', 'ccaq']);
+function fpage(h) { const p = (String(h || '').split('#/')[1] || 'home').split('?')[0].split('/'); return (p[0] || 'home') + '/' + (p[1] || ''); }
+function fquery(h) { return new URLSearchParams(String(h || '').split('#')[1] ? (String(h).split('#')[1].split('?')[1] || '') : ''); }
+/* the filters chosen on the page in sight: their keys, with what each one says */
+function fchosen(q, q0) {
+  const own = new Set([...document.querySelectorAll('.filters [data-fk]')].map(x => x.dataset.fk)), out = [];
+  for (const k of fclearKeys()) { if ((FKEEP.includes(k) && k !== 'cl' && !own.has(k)) || k === 'vc') continue; const v = q.get(k) || '', v0 = q0.get(k) || ''; if (!v || v === v0 || (!v0 && v === FDEF[k])) continue;
+    const s = document.querySelector(`select[data-filter="${k}"]`), i = document.querySelector(`input[data-filter="${k}"]`), on = document.querySelector('.abaseg .on'), by = k === 'cs' || k === 'ps' ? 'sorted by ' : '';
+    out.push({ k, v0, t: own.has(k) ? v.split(',').join(', ') : s && s.value === v ? by + s.selectedOptions[0].textContent : i ? '"' + v + '"' : k === 'section' ? v.split(',').map(x => (SECTIONS[x] || { label: x }).label).join(', ') : on ? on.textContent.split(' · ')[0] : '' }); }
+  return out;
+}
+function fleave(e, back) {
+  const a = fpage(e.oldURL), b = fpage(e.newURL); if (a === b || !document.querySelector('#app .main')) return;
+  if (UI.fu !== (USER || {}).id) { UI.fu = (USER || {}).id; UI.flast = {}; UI.fset = {}; } /* a search is of the person who made it */
+  const words = {}; let w = ''; for (const [id, k] of Object.entries(FSEARCH)) { const i = document.getElementById(id); if (i && String(UI[k] || '').trim()) { words[k] = UI[k]; w = '"' + String(UI[k]).trim() + '"'; } }
+  const F = UI.flast = UI.flast || {}, ch = FBACK.includes(a.split('/')[0]) ? fchosen(fquery(e.oldURL), fquery(UI.hq0)) : [];
+  if (FBACK.includes(a.split('/')[0])) { UI.fset = UI.fset || {}; UI.fset[e.oldURL.split('#')[1]] = ch; if (w || ch.length) F[a] = { h: '#' + e.oldURL.split('#')[1], words, t: [w].concat(ch.map(x => x.t)).filter(Boolean).join(', ') }; else delete F[a]; }
+  for (const k of FWORDS) UI[k] = k === 'pnq' ? null : ''; UI.fopen = false;
+  const back1 = back && UI.fset && UI.fset[location.hash.slice(1)]; if (!back1 || !back1.length) return;
+  const q = route().q; for (const x of back1) { if (x.v0) q.set(x.k, x.v0); else q.delete(x.k); }
+  const s = q.toString(); history.replaceState(history.state, '', location.hash.split('?')[0] + (s ? '?' + s : ''));
+}
+function flastDraw() {
+  const old = document.getElementById('flast'), x = (UI.flast || {})[fpage(location.hash)], at = document.querySelector('#app .main .filters, #app .main .binfil'); if (old) old.remove();
+  if (!x || !x.t || !at || UI.fu !== (USER || {}).id || Object.entries(FSEARCH).some(([id, k]) => document.getElementById(id) && String(UI[k] || '').trim()) || fchosen(route().q, fquery(UI.hq0)).length) return;
+  const p = document.createElement('p'); p.id = 'flast'; p.className = 'flast'; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.mact = 'flast'; b.textContent = 'Last search: ' + x.t; p.appendChild(b); at.after(p);
+}
 
 /* one box to find a child by typing, instead of a list of hundreds of names */
 function childPick(name, id, label) {
@@ -6908,6 +6953,7 @@ document.addEventListener('input', e => {
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-mact="filters"]'); if (f) { UI.fopen = !UI.fopen; render(); return; }
   if (e.target.closest('[data-mact="fclear"]')) return fclearDo();
+  if (e.target.closest('[data-mact="flast"]')) { const x = (UI.flast || {})[fpage(location.hash)]; if (x) { Object.assign(UI, x.words); history.replaceState(history.state, '', x.h); render(); } return; }
   const am = e.target.closest('[data-mact="attmore"]'); if (am) { UI.attMore = !UI.attMore; UI.attMoreAt = location.hash; render(); const b2 = document.querySelector('.attmorebtn'); if (b2) b2.focus(); return; }
   const b = e.target.closest('[data-cp]'); if (!b || b.dataset.cp === 'q') return;
   const w = b.closest('.cpick'), name = w.dataset.name, label = w.querySelector('span').outerHTML;
@@ -7262,7 +7308,7 @@ function gradeSort(g) { g = String(g || ''); if (g === 'ECE') return 0; const f 
 function nkzSg(c) { return c.schoolType === 'Nkwazi community school' ? 'com' : /^GRZ/.test(c.schoolType || '') ? 'grz' : 'other'; }
 function nkzSgList(q) {
   const kids = attPool('Nkwazi').filter(c => isCurrent(c) && attIn(c, 'Nkwazi', attGrp(q, 'Nkwazi'))), n = k => kids.filter(c => nkzSg(c) === k).length;
-  return [['', 'Everyone', kids.length], ['com', 'Community school', n('com')], ['grz', 'Government school', n('grz')]].concat(n('other') ? [['other', 'Other or no school', n('other')]] : []);
+  return [['', 'All schools', kids.length], ['com', 'Community school', n('com')], ['grz', 'Government school', n('grz')]].concat(n('other') ? [['other', 'Other or no school', n('other')]] : []);
 }
 /* beta 1.80 (the owner, 21/12, after the head of Nkwazi: "add filters referred from Luigi, for children sent to Nkwazi by Luigi; transferred
    from Minsundu, for children who go home from Minsundu and continue the school; ABA"). Came from: a move into Nkwazi from that phase, or
@@ -7344,8 +7390,10 @@ function attIn(c, centre, grp) {
   if (grp === 'UCC' || grp === 'Youth') return sleepsHere(c) && c.section === grp;
   return (grp === 'Resident') === sleepsHere(c);
 }
+/* beta 1.92: the first choice of a row takes everybody and is the one open: "All groups" here, "All schools", "All classes"; "Everyone" is for the row that
+   picks people by what is left to do (To mark, To check), so the same word is not twice on a page */
 /* beta 1.55: Nkwazi has no residents, so its register has no split; the community school register splits the pupils who are residents of Minsundu from those who live at home */
-function attGroups(centre) { return centre === 'Minsundu' ? [['UCC', 'UCC'], ['Youth', 'Youth'], ['Non-resident', 'Non-residents'], ['All', 'Everyone']] : centre === 'Nkwazi' || centre === 'Luigi' || ownReg(centre) ? [['All', 'Everyone']] : [['All', 'Everyone'], ['Resident', 'Minsundu residents'], ['Non-resident', 'Living at home']]; }
+function attGroups(centre) { return centre === 'Minsundu' ? [['All', 'All groups'], ['UCC', 'UCC'], ['Youth', 'Youth'], ['Non-resident', 'Non-residents']] : centre === 'Nkwazi' || centre === 'Luigi' || ownReg(centre) ? [['All', 'Everyone']] : [['All', 'All groups'], ['Resident', 'Minsundu residents'], ['Non-resident', 'Living at home']]; }
 function grpText(grp) { return grp === 'All' ? 'everyone' : grp === 'Resident' ? 'residents' : grp === 'Non-resident' ? 'non-residents' : grp; }
 /* the marks of each register, as on the paper ones: at Minsundu a resident is present, at home (H) or at boarding school */
 /* beta 1.51 (the owner, 11/12: "put sick in the register"): Sick is a mark of every register of Minsundu; a register kept by one person has its own marks */
@@ -7424,7 +7472,8 @@ function qJust(q, centre, d) { const k = [centre, q.get('g') || '', q.get('gr') 
    It is part of the count on top of the list, which stays in sight while the list scrolls and is drawn again at every mark */
 function attDoneBox(q, centre, d) {
   if (!isPhone() || d !== today()) return '';
-  const R = officeRegs(d).filter(x => x.n != null), href = `#/attendance?c=${centre}${centre === 'Minsundu' ? '&g=' + attGrp(q, centre) : ''}`, me = R.find(x => x.href === href);
+  const R = officeRegs(d).filter(x => x.n != null), href = `#/attendance?c=${centre}${centre === 'Minsundu' ? '&g=' + attGrp(q, centre) : ''}`, min = centre === 'Minsundu' && attGrp(q, centre) === 'All' ? R.filter(x => /[?]c=Minsundu&g=/.test(x.href)) : null, me = min && min.length ? { n: 0, marked: 0, present: 0 } : R.find(x => x.href === href);
+  if (min) for (const x of min) { me.n += x.n; me.marked += x.marked; me.present += x.present; } /* beta 1.92: Everyone of Minsundu is its three registers together */
   if (!me || !me.n || me.marked < me.n) return '';
   const a = USER ? staffAreas(USER) : [], nx = R.find(x => x !== me && x.marked < x.n && (a.includes('Minsundu') && x.cat === 'minsundu' || a.includes('Nkwazi') && (x.cat === 'nkwazi' || x.cat === 'community-school')));
   return `<div class="qdone" role="status">${dsIcon('check')}<div class="qdonet"><b>Register taken</b><span>${me.n} marked: ${me.present} present${me.n - me.present ? ', ' + (me.n - me.present) + ' not present' : ''}</span></div>${nx ? `<a class="btn pri" href="${nx.href}">Next: ${esc(nx.label)} · ${nx.n - nx.marked} to mark</a>` : '<a class="btn pri" href="#/home">Back to Today</a>'}</div>`;
@@ -7681,7 +7730,7 @@ document.addEventListener('change', e => {
 });
 
 
-/* ---------- Attendance of the sports (draft) ----------
+/* ---------- Attendance of the sports ----------
    Enrolment is kept in the child's file (c.activities). Attendance is a mark per day, child and discipline. */
 /* beta 1.8 (comments of 24/11 from the meeting with the head of Sports): attendance is kept for football, basketball, golf and tennis, plus acrobatics; swimming and volleyball left out */
 const ACT_DEFAULT = { Sports: ['Football', 'Basketball', 'Golf', 'Tennis', 'Acrobatics'], 'VET training': ['Carpentry', 'Agriculture', 'Mechanics', 'Handicraft'] };
@@ -7738,8 +7787,8 @@ function vActivities(r) {
   /* beta 1.84 (the owner, 22/12): Add a player, Remove a player and the Excel file. On a phone they are under Change and below the list, so the names stay near the top */
   const xl = `<button type="button" class="btn sm" data-act="actxl"${ph ? ' aria-label="All the attendance in Excel"' : ''}>${dsIcon('excel')}${ph ? 'Excel' : 'All the attendance in Excel'}</button>`;
   const acts0 = (sport && can ? `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(a)}">Add a player</a><a class="btn sm" href="#/players/out?a=${encodeURIComponent(a)}&from=att">Remove a player</a>` : '') + (sport ? binLink('sp:' + a, 'sm') : '') + xl, acts = ph ? `<div class="placts placts--sm">${acts0}</div>` : acts0;
-  const head = ph ? `<div class="top attop"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div>${attMoreBtn()}</div>
-  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${regs ? `<p class="sec" style="margin:0">Another register</p>${regs}` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>${actDayInput(d) + viewSeg}${acts}</div></div>${view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>${regs}`;
+  const head = ph ? `<div class="top attop"><div><h1>${title}</h1></div>${attMoreBtn()}</div>
+  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${regs ? `<p class="sec" style="margin:0">Another register</p>${regs}` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>${actDayInput(d) + viewSeg}${acts}</div></div>${view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${title}</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>${regs}`;
   const search = `<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a name" value="${esc(UI.actq || '')}">`;
   const refs = referTeamBox('Sports');
   const tm = q.get('g') || '', T = sport ? actTrainGroups(a) : actTeams(a), inG = x => { const set = sport ? actTrainOf(a, x) : [x]; return open.filter(c => actOf(c).includes(a) && set.includes(actTeamOf(c, a))).length; };
@@ -8155,7 +8204,7 @@ function schoolBox(c) {
 
 /* ---------- pupils by school: who was visited this term, how they are doing ---------- */
 function schoolRows(q, all) {
-  const x = termSel(q), [ta, tb] = termRange(x.y, x.t), ty = q.get('ty') || 'out', ce = q.get('sc') || '', show = q.get('show') || '';
+  const x = termSel(q), [ta, tb] = termRange(x.y, x.t), ty = q.get('ty') || 'all', ce = q.get('sc') || '', show = q.get('show') || '';
   const refs = new Set(referOpen().map(e => String(e.childId)));
   const base = S.children.filter(c => isPupil(c) && (ty === 'all' || (ty === 'out') === outsideSchool(c)) && (!ce || centreOf(c) === ce)).map(c => {
     const sv = schoolVisits(c), inT = sv.filter(v => inRange(v.date, ta, tb)), v = sv[0] || null, tr = (c.terms || []).find(r => r.y === x.y && r.t === x.t) || null;
@@ -8171,7 +8220,7 @@ function vSchool(r) {
   const names = {}; for (const r of schoolRows(q, true)) names[r.school] = (names[r.school] || 0) + 1;
   const terms = []; for (let y = n.y, t = n.t, i = 0; i < 6; i++) { terms.push({ v: y + '-' + t, l: y + ' · Term ' + t + ' (' + TERM_SHORT[t] + ')' }); t--; if (!t) { t = 3; y--; } }
   const by = {}; for (const r of rows) (by[r.school] = by[r.school] || []).push(r);
-  const schools = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const own = l => !l.some(r => outsideSchool(r.c)), schools = Object.entries(by).sort((a, b) => own(a[1]) - own(b[1]) || b[1].length - a[1].length || a[0].localeCompare(b[0])), own1 = schools.findIndex(([, l]) => own(l)); /* beta 1.92: the list opens on all the schools; those of the project come last, as in Record a school visit */
   const vis = rows.filter(r => r.visited).length, doneS = schools.filter(([, l]) => l.some(r => r.visited)).length, nx = termNext(n), hol = n.hol && termIsNow(x), tile = (nn, l) => `<div class="tile"><b>${nn}</b><span>${l}</span></div>`;
   const cnt = k => rows.filter(r => r.pr === k).length;
   /* a phone (beta 1.15): the title, the term with "Filters", four numbers, then one line for each school: a tap opens its pupils */
@@ -8182,12 +8231,12 @@ function vSchool(r) {
   <div class="card filters${ph ? ' fold frow' + (UI.fopen ? ' open' : '') : ''}" style="grid-template-columns:repeat(5,minmax(0,1fr))">
     <label class="f"><span class="flab">Term</span><select class="in" data-filter="tm">${opt(terms, x.y + '-' + x.t)}</select></label>${ph ? filtBtn() : ''}
     <label class="f">School<select class="in" data-filter="sn">${opt(Object.keys(names).sort((a, b) => a.localeCompare(b)).map(k => ({ v: k, l: k + ' · ' + names[k] })), names[q.get('sn')] ? q.get('sn') : '', 'Every school')}</select></label>
-    <label class="f">Schools<select class="in" data-filter="ty">${opt([{ v: 'out', l: 'GRZ, private, college' }, { v: 'in', l: 'Community school, literacy class' }, { v: 'all', l: 'All schools' }], q.get('ty') || 'out')}</select></label>
+    <label class="f">Schools<select class="in" data-filter="ty">${opt([{ v: 'out', l: 'GRZ, private, college' }, { v: 'in', l: 'Community school, literacy class' }], q.get('ty') === 'all' ? '' : q.get('ty') || '', 'All schools')}</select></label>
     <label class="f">Centre<select class="in" data-filter="sc">${opt(CENTRES.map(k => ({ v: k, l: CENTRE_LABEL[k] })), q.get('sc') || '', 'All centres')}</select></label>
     <label class="f">Show<select class="in" data-filter="show">${opt([{ v: 'nosch', l: 'Schools not visited this term' }, { v: 'novisit', l: 'Pupils not visited this term' }, { v: 'att', l: 'Attendance irregular or absent' }, { v: 'down', l: 'Below average or decreasing' }, { v: 'noterm', l: 'No term result yet' }, { v: 'ref', l: 'Referred, still open' }], q.get('show') || '', 'Everyone')}</select></label></div>
   <div class="grid g4">${tile(rows.length, 'Pupils')}${tile(doneS + ' / ' + schools.length, 'Schools visited this term')}${tile(vis + ' / ' + rows.length, 'Pupils seen this term')}${tile(cnt('Improving') + ' · ' + cnt('Decreasing'), 'Improving · decreasing')}</div>
-  ${schools.map(([name, l]) => { const left = l.filter(r => !r.visited).length, seen = l.length - left, last = l.map(r => r.vt).sort().pop() || '';
-    return pf('sch-' + name, name + ' · ' + l.length, `<section class="card schcard" style="padding:8px 10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 2px 6px"><h2 style="margin:0">${esc(name)} · ${l.length} ${seen ? `<span class="chip c-green">Visited ${esc(fmtDate(last))}</span> <span class="sub">${seen === l.length ? 'all pupils seen' : seen + ' of ' + l.length + ' pupils seen'}</span>` : '<span class="chip c-orange">Not visited this term</span>'}</h2><span class="schact">${left ? (l.filter(r => !r.visited).every(r => inPl.has(String(r.c.id))) ? `<span class="chip c-green">In the plan · ${esc(fmtMonth(pm))}</span><a class="btn sm" href="#/visits?vt=School&vtab=plan&m=${pm}">Open the plan</a>` : `<button class="btn pri" data-sact="planschool" data-school="${esc(name)}" data-m="${pm}">Plan the visit · ${esc(fmtMonth(pm))}</button>`) : ''}<a class="btn" href="#/schoolvisit?sn=${encodeURIComponent(name)}">Record the visit</a></span></div>
+  ${schools.map(([name, l], i) => { const left = l.filter(r => !r.visited).length, seen = l.length - left, last = l.map(r => r.vt).sort().pop() || '';
+    return (i === own1 && i ? '<p class="sec" style="margin:18px 0 8px">Schools of the project</p>' : '') + pf('sch-' + name, name + ' · ' + l.length, `<section class="card schcard" style="padding:8px 10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 2px 6px"><h2 style="margin:0">${esc(name)} · ${l.length} ${seen ? `<span class="chip c-green">Visited ${esc(fmtDate(last))}</span> <span class="sub">${seen === l.length ? 'all pupils seen' : seen + ' of ' + l.length + ' pupils seen'}</span>` : '<span class="chip c-orange">Not visited this term</span>'}</h2><span class="schact">${left ? (l.filter(r => !r.visited).every(r => inPl.has(String(r.c.id))) ? `<span class="chip c-green">In the plan · ${esc(fmtMonth(pm))}</span><a class="btn sm" href="#/visits?vt=School&vtab=plan&m=${pm}">Open the plan</a>` : `<button class="btn pri" data-sact="planschool" data-school="${esc(name)}" data-m="${pm}">Plan the visit · ${esc(fmtMonth(pm))}</button>`) : ''}<a class="btn" href="#/schoolvisit?sn=${encodeURIComponent(name)}">Record the visit</a></span></div>
       <div class="tw"><table class="mt"><thead><tr><th>Pupil</th><th>Class</th><th>Last school visit</th><th>Attendance</th><th>Performance</th><th>Progress</th><th></th></tr></thead><tbody>${l.sort((a, b) => bySurname(a.c, b.c)).map(r => `<tr><td>${pupilLink(r.c)} ${centreChip(r.c)}${r.ref ? ' <span class="chip c-orange">Referred</span>' : ''}</td><td>${esc(r.c.grade || '')}</td><td>${r.v ? esc(fmtDate(r.v.date)) : '<span class="sub">never</span>'}${r.visited ? '' : ' <span class="chip c-orange">not this term</span>'}</td><td>${esc((r.v && r.v.schAtt) || '')}</td><td>${esc((r.tr && r.tr.perf) || (r.v && r.v.perf) || '')}</td><td>${trendChip(r.pr)}</td><td><a class="btn sm" href="#/visit/new?child=${esc(r.c.id)}&t=School">Record a visit</a></td></tr>`).join('')}</tbody></table></div></section>`, seen ? `<span class="chip c-green">Visited${seen === l.length ? '' : ' · ' + seen + ' of ' + l.length}</span>` : '<span class="chip c-orange">Not visited</span>', schools.length === 1); }).join('') || '<p class="empty">No pupil here.</p>'}`;
 }
 /* ---------- one visit to a school: the pupils seen that day, one School Monitoring Form each ---------- */
@@ -8263,7 +8312,7 @@ document.addEventListener('change', e => {
 const PARENTAL = ['Both parents alive', 'Paternal orphan', 'Maternal orphan', 'Double orphan', 'Not known'];
 const MONTHLY_FROM = '2026-11';
 function monthlyOf(c, m) { return (c.monthly || []).find(r => r.m === m) || null; }
-function monthlyKids(q) { const g = (q && q.get('mg')) || 'Resident'; return S.children.filter(c => isCurrent(c) && centreOf(c) === 'Minsundu' && (g === 'all' || (g === 'UCC' || g === 'Youth' ? c.section === g && c.residence === 'Resident' : g === 'Resident' ? c.residence === 'Resident' : !sleepsHere(c)))).sort(bySurname); }
+function monthlyKids(q) { const g = (q && q.get('mg')) || 'all'; return S.children.filter(c => isCurrent(c) && centreOf(c) === 'Minsundu' && (g === 'all' || (g === 'UCC' || g === 'Youth' ? c.section === g && c.residence === 'Resident' : g === 'Resident' ? c.residence === 'Resident' : !sleepsHere(c)))).sort(bySurname); }
 function monthDue() { const m = Number(today().slice(8)) >= 25 ? thisMonth() : addMonths(thisMonth(), -1); return m >= MONTHLY_FROM ? m : ''; }
 function canCheck() { return USER.admin || /supervisor|head/i.test(USER.role || ''); }
 /* what the app already knows about the child in the month */
@@ -8303,10 +8352,10 @@ function monthlyBox(c) {
     ${list.length ? list.map(r => `<div class="it"><div class="w"><b>${esc(fmtMonth(r.m))}</b><span>${esc([r.perf && 'School: ' + r.perf, r.behaviour, r.plan && 'Plan: ' + r.plan].filter(Boolean).join(' · ').slice(0, 220))}</span><span class="sub">${esc(byText(r))}${r.checkedBy ? ' · checked by ' + esc(staffName(r.checkedBy)) : ' · not checked yet'}</span></div><a class="btn sm" href="#/child/${esc(c.id)}/month?m=${r.m}">Open</a></div>`).join('') : '<p class="empty">No monthly report yet.</p>'}</section>`;
 }
 function vMonthly(r) {
-  const q = r.q, m = /^\d{4}-\d{2}$/.test(q.get('m') || '') ? q.get('m') : (monthDue() || thisMonth()), kids = monthlyKids(q), g = q.get('mg') || 'Resident';
+  const q = r.q, m = /^\d{4}-\d{2}$/.test(q.get('m') || '') ? q.get('m') : (monthDue() || thisMonth()), kids = monthlyKids(q), g = q.get('mg') || 'all';
   const done = kids.filter(c => monthlyOf(c, m)), chk = done.filter(c => monthlyOf(c, m).checkedBy), tile = (n, l) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`;
   return `<div class="top"><div><h1>Monthly reports · ${esc(fmtMonth(m))}</h1><p class="lead">The Minsundu key child form is written for each person every month.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${monthPicker(m)}<button class="btn" data-act="xl" data-k="monthly">Export in Excel</button></div></div>
-  <div class="seg" role="group" aria-label="People" style="margin-bottom:10px">${[['Resident', 'Residents'], ['UCC', 'UCC'], ['Youth', 'Youth'], ['Non-resident', 'Non-residents'], ['all', 'Everyone']].map(([k, l]) => `<a href="#" data-q="mg=${k}" class="${g === k ? 'on' : ''}">${l}</a>`).join('')}</div>
+  <div class="seg" role="group" aria-label="People" style="margin-bottom:10px">${[['all', 'Everyone'], ['Resident', 'Residents'], ['UCC', 'UCC'], ['Youth', 'Youth'], ['Non-resident', 'Non-residents']].map(([k, l]) => `<a href="#" data-q="mg=${k}" class="${g === k ? 'on' : ''}">${l}</a>`).join('')}</div>
   <div class="grid g4">${tile(kids.length, 'People')}${tile(done.length, 'Reports written')}${tile(kids.length - done.length, 'Still to write')}${tile(chk.length, 'Checked by the supervisor')}</div>
   <section class="card" style="padding:6px 8px">${kids.length ? kids.map(c => { const x = monthlyOf(c, m); return `<div class="it">${avatar(c, 34)}<div class="w"><b>${kidLink(c)}</b><span>${esc(c.section)} · ${esc(c.residence || '')}${x ? ' · ' + esc(byText(x)) + ' · ' + esc(fmtDate(x.on)) : ''}</span></div>${x ? (x.checkedBy ? '<span class="chip c-green">Checked</span>' : '<span class="chip">Written</span>') : '<span class="chip c-orange">To write</span>'}${x || kidMine(c) ? `<a class="btn sm${x ? '' : ' pri'}" href="#/child/${esc(c.id)}/month?m=${m}">${x ? 'Open' : 'Write'}</a>` : ''}</div>`; }).join('') : '<p class="empty">No person here.</p>'}</section>`;
 }
@@ -8324,7 +8373,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-sact="monthcheck"]'); if (!b || !canCheck()) return; e.preventDefault();
   const c = child(b.dataset.id), r = c && monthlyOf(c, b.dataset.m); if (!r) return; r.checkedBy = USER.id; r.checkedOn = today(); r.ts = Date.now(); c.updatedAt = today(); save(); toast('Checked', 'ok'); render();
 });
-function monthlyLine(lines, centre) { const m = centre === 'Minsundu' ? monthDue() : ''; if (!m) return lines; const kids = monthlyKids(null), left = kids.filter(c => !monthlyOf(c, m)).length; if (left) lines.push({ n: left, text: 'monthly reports of ' + fmtMonth(m) + ' to write (residents)', href: '#/monthly?m=' + m, lvl: 'orange' }); return lines; }
+function monthlyLine(lines, centre) { const m = centre === 'Minsundu' ? monthDue() : ''; if (!m) return lines; const kids = monthlyKids(new URLSearchParams('mg=Resident')), left = kids.filter(c => !monthlyOf(c, m)).length; if (left) lines.push({ n: left, text: 'monthly reports of ' + fmtMonth(m) + ' to write (residents)', href: '#/monthly?m=' + m + '&mg=Resident', lvl: 'orange' }); return lines; }
 
 /* ---------- lists of the School Section monthly report ---------- */
 function schoolReportLists(m) {
@@ -8598,12 +8647,12 @@ const RF_CENTRES = ['Minsundu', 'Nkwazi', 'Luigi'];
 function rfCan(c) { return !!c && !c.ext && kidMine(c); }
 function rfKids(q, centre) { const term = (UI.rfq || '').trim(); return attKids(new URLSearchParams(Object.assign(Object.fromEntries(q), { c: centre, only: '' })), true).filter(c => !c.ext && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))); }
 function rfMiss(c) { const m = []; if (!c.schoolType) m.push('what the person does by day'); else if (c.schoolType !== 'Not in school' && !schoolNorm(c.schoolName) && !/Nkwazi community|Literacy|Luigi Special/.test(c.schoolType)) m.push('school'); if (c.schoolType && /GRZ|Private|Nkwazi community|Literacy|Luigi Special/.test(c.schoolType) && !c.grade) m.push('grade'); if (SECTIONS[c.section].centre === 'Minsundu' && !c.residence) m.push('where the person sleeps'); return m; }
-function rfRow(c, centre) {
+function rfRow(c, centre, why) {
   const id = esc(c.id), can = rfCan(c), k = SECTIONS[c.section].centre, take = kidTake(c), secs = PHASE_KEYS.filter(s => s === c.section || take.includes(s)), miss = rfMiss(c);
   const sel = (name, label, opts, val, extra) => `<label class="f rf-f"${extra || ''}><span>${label}</span><select class="in" name="${name}" data-choice="1"${can ? "" : " disabled"}>${opts}</select></label>`;
   const school = `<label class="f rf-f rf-sn"><span>School</span><input class="in" name="schoolName" list="schoolnames" value="${esc(schoolNorm(c.schoolName) || c.schoolName || '')}" autocomplete="off"${can ? '' : ' disabled'}></label>`;
   return `<form class="rfrow${miss.length ? ' miss' : ''}" data-form="regfix" data-id="${id}"><input type="hidden" name="id" value="${id}">
-    <div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))}${c.entryDate ? ' · since ' + esc(fmtDate(c.entryDate)) : ''}</span>${miss.length ? `<span class="rf-miss">Missing: ${esc(wfAnd(miss))}</span>` : ''}</div></div>
+    <div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))}${c.entryDate ? ' · since ' + esc(fmtDate(c.entryDate)) : ''}</span>${why ? `<span class="rf-why">To check: ${esc(why.join(' '))}</span>` : ''}${miss.length ? `<span class="rf-miss">Missing: ${esc(wfAnd(miss))}</span>` : ''}</div></div>
     <div class="rf-fields">
       ${sel('section', 'Phase', opt(secs.map(s => ({ v: s, l: { UCC: 'UCC (Minsundu)', Youth: 'Youth (Minsundu)', Nkwazi: 'Nkwazi', Luigi: 'Luigi' }[s] || SECTIONS[s].label })), c.section))}
       ${sel('residence', 'Sleeps', opt(RESID_OPTS, c.residence || '', 'Not written'), c.residence, ` data-rfwhen="Minsundu"${k === 'Minsundu' ? '' : ' hidden'}`)}
@@ -8620,16 +8669,16 @@ function rfRow(c, centre) {
 function vRegFix(r) {
   const q = r.q, centre = RF_CENTRES.includes(q.get('c')) ? q.get('c') : (RF_CENTRES.find(k => regTake(k) && hasFlag(k)) || defCentre()), grp = attGrp(q, centre);
   if (!RF_CENTRES.includes(centre)) return `<div class="top"><div><h1>Check the register</h1></div></div><section class="card"><p class="empty">Open it from the register of a centre.</p></section>`;
-  const kids = rfKids(q, centre), tab = ['all', 'miss'].includes(q.get('rf')) ? q.get('rf') : 'chk', nMiss = kids.filter(c => rfMiss(c).length).length;
+  const kids = rfKids(q, centre), tab = ['chk', 'miss'].includes(q.get('rf')) ? q.get('rf') : 'all', nMiss = kids.filter(c => rfMiss(c).length).length;
   if (UI.rfC !== centre) { UI.rfC = centre; UI.rfDone = []; UI.rfMore = ''; UI.rfLeft = ''; }
-  const CH = rfChkList(kids, centre), L = tab === 'chk' ? CH : tab === 'miss' ? kids.filter(c => rfMiss(c).length) : kids;
+  const CH = rfChkList(kids, centre), why = new Map(CH.map(x => [String(x.c.id), x.why])), L = tab === 'chk' ? CH : tab === 'miss' ? kids.filter(c => rfMiss(c).length) : kids;
   const lim = q.get('rfall') === '1' ? L.length : 40;
-  const lead = tab === 'chk' ? 'These people are on the register, but the app found a sign that they left or are in another phase. Choose an answer for each one. Went home starts the 2-year follow-up; Left closes the file.' : 'Change what is wrong on a line, then Save that line. Every change goes into the history of the file.';
-  const rows = tab === 'chk' ? L.slice(0, lim).map(x => rfChkRow(x, centre)).join('') : L.slice(0, lim).map(c => rfRow(c, centre)).join('');
+  const lead = tab === 'chk' ? 'These people are on the register, but the app found a sign that they left or are in another phase. Choose an answer for each one. Went home starts the 2-year follow-up; Left closes the file.' : (tab === 'miss' ? 'Only the people whose file misses something. ' : 'Everyone on this register. ') + 'Change what is wrong on a line, then Save that line. Every change goes into the history of the file.';
+  const rows = tab === 'chk' ? L.slice(0, lim).map(x => rfChkRow(x, centre)).join('') : L.slice(0, lim).map(c => rfRow(c, centre, why.get(String(c.id)))).join('');
   return `<div class="top"><div><h1>Check the register · ${esc(CENTRE_LABEL[centre])}</h1><p class="lead">${lead}</p></div><a class="btn pgb" href="#/attendance?c=${esc(centre)}">Back</a></div>
   <section class="card rfbar"><div class="rfctl">${RF_CENTRES.filter(k => regTake(k) || seesOverview()).length > 1 ? `<div class="seg" role="group" aria-label="Register">${RF_CENTRES.filter(k => regTake(k) || seesOverview()).map(k => `<a href="#" data-q="c=${k}&g=&rf=" class="${k === centre ? 'on' : ''}">${esc(CENTRE_LABEL[k])}</a>`).join('')}</div>` : ''}
     ${attGroups(centre).length > 1 ? `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${esc(l)}</a>`).join('')}</div>` : ''}
-    <div class="seg" role="group" aria-label="Which lines"><a href="#" data-q="rf=" class="${tab === 'chk' ? 'on' : ''}">To check · ${CH.length}</a><a href="#" data-q="rf=all" class="${tab === 'all' ? 'on' : ''}">Everyone · ${kids.length}</a><a href="#" data-q="rf=miss" class="${tab === 'miss' ? 'on' : ''}">Something missing · ${nMiss}</a></div>
+    <div class="seg" role="group" aria-label="Which lines"><a href="#" data-q="rf=" class="${tab === 'all' ? 'on' : ''}">Everyone · ${kids.length}</a><a href="#" data-q="rf=chk" class="${tab === 'chk' ? 'on' : ''}">To check · ${CH.length}</a><a href="#" data-q="rf=miss" class="${tab === 'miss' ? 'on' : ''}">Something missing · ${nMiss}</a></div>
     <input class="in qsearch" id="rfq" type="search" placeholder="Type a name" aria-label="Find a person by name" value="${esc(UI.rfq || '')}" autocomplete="off"></div>
     ${tab === 'chk' ? '' : '<p class="sub" style="margin:8px 0 0">Reintegrated and closed files leave the register when you save. If a person is not on the list, open People and change the file there.</p>'}</section>
   ${rfDoneHtml()}${schoolList()}<div id="rflist">${rows || `<p class="empty card">${tab === 'chk' ? 'Nobody to check on this register.' : 'Nobody here.'}</p>`}</div>
@@ -8684,7 +8733,8 @@ FORMS.regfix = function (o) {
 };
 
 /* ---------- To check (beta 1.75; the owner, 19/12: "the registers are outdated: they carry files of people who are no longer there or are in
-   another phase; start from there"). The page opens on the people of the register with a reason to look at them: not present on the last
+   another phase; start from there"). Since beta 1.92 the page opens on Everyone, as every list of people, and a line says its reason to look at it;
+   To check keeps only these lines, with the answers in one tap. A reason is: not present on the last
    days the register was taken, nothing in the app for 3 months (quietData), an age that belongs to another phase. Each line has the answers
    in one tap: Still comes (event `Register checked`, the line leaves the list for RF_KEEP days), Went home (reintegrated, 2-year follow-up),
    Left (the file is closed with the reason), Move to the phase of the age, Change more (the line of Everyone). A line done stays on top with
@@ -9497,7 +9547,7 @@ function grpReportHtml(k, a, b) {
     <div class="tw"><table class="rt"><thead><tr><th>Kind</th><th class="n">Activities</th><th class="n">Girls</th><th class="n">Boys</th><th class="n">People named</th><th class="n">Not named</th><th class="n">Adults</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${i ? 'n' : ''}">${esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn sm" href="#/groups?s=${k}&m=${a.slice(0, 7)}">Open the list</a>${add}</div></section>`;
 }
-/* ---------- Case studies (beta 1.7, 24/11/2026; Draft until the head of Sports sends his reports and case studies, the owner 24/11) ----------
+/* ---------- Case studies (beta 1.7, 24/11/2026; the tag Draft is gone since beta 1.93, the owner 23/12) ----------
    the head of Sports (Sports), 24/11: the coaches write a case study of a child, in six parts, the lines of reporting of the Sports Section.
    Stored as an event: type "Case study", childId, section, activity, date, parts. A change is a "Case study changed" event (ref = id): the last one counts.
    Who reads it: the staff who see the health notes of the child, the staff of the section that wrote it, the writer, the Education office. */
@@ -9584,7 +9634,7 @@ const caseSecLabel = k => (CASE_SECS.find(x => x[0] === k) || [k, k])[1];
 function caseBox(c) {
   const L = caseAll().filter(e => String(e.childId) === String(c.id)).map(caseMerged).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const go = dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go');
-  return `<section class="card" id="casebox"><div class="cardhead"><h2>Case studies <span class="chip c-orange">Draft</span></h2>${caseWrites() ? `<a class="btn sm" href="#/case/new?child=${esc(c.id)}">Write a case study</a>` : ''}</div>
+  return `<section class="card" id="casebox"><div class="cardhead"><h2>Case studies</h2>${caseWrites() ? `<a class="btn sm" href="#/case/new?child=${esc(c.id)}">Write a case study</a>` : ''}</div>
     ${caseLockNote(L)}${L.length ? `<div class="cyp-rows" style="margin-top:8px">${L.map(e => !caseSees(e) ? caseRow(e, `${esc(caseSecLabel(e.section))}${e.activity ? ' · ' + esc(e.activity) : ''} · ${esc(fmtDate(e.date))} · by ${esc(byText(e))}`) : `<a class="cyp-row cyp-row--link" href="#/case/${esc(e.id)}">${secDisc(e.section === 'UCC' || e.section === 'Youth' ? (e.section === 'UCC' ? 'UCC Children Section' : 'Youth') : e.section)}<span class="cyp-row__text"><b>${esc(caseSecLabel(e.section))}${e.activity ? ' · ' + esc(e.activity) : ''}</b><span>${esc(fmtDate(e.date))} · by ${esc(byText(e))}</span></span>${go}</a>`).join('')}</div>` : '<p class="sub" style="margin:6px 0 0">No case study yet.</p>'}</section>`;
 }
 
@@ -9606,7 +9656,7 @@ function vCaseForm(r) {
   if (edit && !caseCanChange(edit)) return `<h1>Case study</h1><p>Only the writer or the Education office changes it.</p>`;
   const P = edit ? caseParts(edit) : {}, sec = edit ? edit.section : caseDefSec(), acts = typeof actAll === 'function' ? actAll() : [];
   const act0 = edit ? edit.activity : (r.q.get('a') || actOf(c)[0] || ''), PARTS = casePartsOf({ activity: act0, parts: P }), fb = PARTS === CASE_PARTS_FB;
-  return `<div class="top"><div><h1>${edit ? 'Change the case study' : 'Write a case study'} <span class="chip c-orange">Draft</span></h1><p class="lead">${esc(fullName(c))} · ID ${esc(kidId(c))}</p></div><a class="btn pgb" href="${edit ? '#/case/' + esc(edit.id) : '#/child/' + esc(c.id)}">Back</a></div>
+  return `<div class="top"><div><h1>${edit ? 'Change the case study' : 'Write a case study'}</h1><p class="lead">${esc(fullName(c))} · ID ${esc(kidId(c))}</p></div><a class="btn pgb" href="${edit ? '#/case/' + esc(edit.id) : '#/child/' + esc(c.id)}">Back</a></div>
   <form class="card" data-form="casestudy" style="max-width:720px"><input type="hidden" name="childId" value="${esc(c.id)}"><input type="hidden" name="id" value="${edit ? esc(edit.id) : ''}"><div class="fs two">
     ${edit ? `<input type="hidden" name="section" value="${esc(sec)}">` : field('Section', 'section', sec, 'select', { req: true, options: opt(CASE_SECS.map(([v, l]) => ({ v, l })), sec) })}
     ${field('Activity or sport', 'activity', act0, 'text', { attrs: acts.length ? ' list="caseacts"' : '' })}${acts.length ? `<datalist id="caseacts">${acts.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist>` : ''}
@@ -9639,7 +9689,7 @@ function vCase(r) {
   const photo = e.photo || casePhotoDoc(e, c), cap = [c ? fullName(c) : '', e.activity || caseSecLabel(e.section)].filter(Boolean).join(' · '), own = c && !photo ? photoOf(c) : '';
   const pic = photo ? `<div class="csimg" data-fimg="${esc(photo)}" data-name="${esc(cap)}" data-alt="Photo of the case study">Opening the photo…</div>` : own ? `<div class="csimg"><img class="cph vph" src="${own}" data-name="${esc(cap)}" alt="Photo of the person"></div>` : '';
   if (photo) setTimeout(fileImgs, 0);
-  return `<div class="top"><div><h1>Case study <span class="chip c-orange">Draft</span></h1><p class="lead">${c ? childLink(c) : ''} · ${esc(caseSecLabel(e.section))}${e.activity ? ' · ' + esc(e.activity) : ''} · ${esc(fmtDate(e.date))} · by ${esc(byText(e))}${e.changedBy ? ' · changed by ' + esc(staffName(e.changedBy)) : ''}</p>
+  return `<div class="top"><div><h1>Case study</h1><p class="lead">${c ? childLink(c) : ''} · ${esc(caseSecLabel(e.section))}${e.activity ? ' · ' + esc(e.activity) : ''} · ${esc(fmtDate(e.date))} · by ${esc(byText(e))}${e.changedBy ? ' · changed by ' + esc(staffName(e.changedBy)) : ''}</p>
     <p style="margin:6px 0 0">${caseTag(e)}${e.sent ? ` <span class="sub">by ${esc(staffName(e.sentBy))}, ${esc(fmtDate(e.sentOn))}</span>` : ''}</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${!e.sent && caseCanChange(e) ? `<button class="btn pri" data-cs="send" data-id="${esc(e.id)}">Send to the Education office</button>` : ''}<button class="btn${!e.sent && caseCanChange(e) ? '' : ' pri'}" data-cs="word" data-id="${esc(e.id)}">Download in Word</button>${caseCanChange(e) ? `<a class="btn" href="#/case/${esc(e.id)}/edit">Change</a>` : ''}${c ? `<a class="btn" href="#/child/${esc(c.id)}">Go to the file of the person</a>` : ''}</div></div>
     <div class="csview${pic ? ' cspic' : ''}"><section class="card cstext">${e.title ? `<p class="cstitle">${esc(e.title)}</p>` : ''}${casePartsOf(e).map(([k, l], i) => `<div class="cspart"><h2>${i + 1}. ${esc(l)}</h2><p>${P[k] ? esc(P[k]) : '<span class="sub">Not written</span>'}</p></div>`).join('')}</section>
@@ -9693,10 +9743,10 @@ function vCases(r, inRep) {
   const head = `<h2>${all ? 'All months' : esc(fmtMonth(m))}${mine ? ' · my section' : ''} · ${L.length} ${L.length === 1 ? 'case study' : 'case studies'}</h2>`;
   const rows = caseLockNote(L) + (L.length ? `<div class="cyp-rows">${L.map(e => caseRow(e, `${esc(caseSecLabel(e.section))}${e.activity ? ' · ' + esc(e.activity) : ''} · ${esc(fmtDate(e.date))} · by ${esc(byText(e))}`)).join('')}</div>` : `<p class="empty">No case study ${all ? 'here' : 'in this month'}. Write one from the file of the person.</p>`);
   if (ph) { if (UI.attMore && UI.attMoreAt !== location.hash) UI.attMore = false;
-    return `${inRep ? `<div class="top"><div><h1>Reports</h1><p class="lead">Case studies</p></div>${attMoreBtn(cur)}</div>${repPick('Cases', '')}` : `<div class="top"><div><h1>Case studies <span class="chip c-orange">Draft</span></h1></div>${attMoreBtn(cur)}</div>`}
+    return `${inRep ? `<div class="top"><div><h1>Reports</h1><p class="lead">Case studies</p></div>${attMoreBtn(cur)}</div>${repPick('Cases', '')}` : `<div class="top"><div><h1>Case studies</h1></div>${attMoreBtn(cur)}</div>`}
     <div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${segs}</div>${all ? '' : monthPicker(m)}
     ${caseAskCard()}<section class="card">${head}${rows}</section>`; }
-  return `<div class="top"><div><h1>${inRep ? 'Reports' : 'Case studies <span class="chip c-orange">Draft</span>'}</h1><p class="lead">${inRep ? 'Case studies, newest first. A row opens one.' : 'Newest first. A row opens the case study.'}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-cs="tpl">Download the template in Word</button>${spSees() ? '<a class="btn" href="#/reports?s=Sports&sv=cases">Write one in Sports reports</a>' : ''}${all ? '' : monthPicker(m)}</div></div>
+  return `<div class="top"><div><h1>${inRep ? 'Reports' : 'Case studies'}</h1><p class="lead">${inRep ? 'Case studies, newest first. A row opens one.' : 'Newest first. A row opens the case study.'}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-cs="tpl">Download the template in Word</button>${spSees() ? '<a class="btn" href="#/reports?s=Sports&sv=cases">Write one in Sports reports</a>' : ''}${all ? '' : monthPicker(m)}</div></div>
   ${inRep ? repSecSeg('Cases') : ''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${segs}</div>
   ${caseAskCard()}<section class="card">${head}${rows}</section>`;
 }
@@ -9729,11 +9779,15 @@ function playerOne(c, s, e, can) {
     ${playerLevel(e && e.level)}${playerFacts(c, s)}${playerAwards(c, s)}
     ${e ? playerCols(e) + `<p class="sub pcard__by">By ${esc(byText(e))}, ${esc(fmtDate(e.date))}</p>` : '<p class="empty pcard__none">No profile written yet.</p>'}${e && e.next ? `<p class="pcard__next">${e.next < today() ? `<span class="cyp-tag cyp-tag--warn">${dsIcon('alert')}Late</span>` : dsIcon('clock')}Next follow-up ${esc(fmtDate(e.next))}</p>` : ''}${can && actOf(c).includes(s) && actTeams(s) ? `<label class="sub pcard__grp">Group <select class="in" data-actteam="${esc(s)}" data-c="${esc(c.id)}"><option value="">Not set</option>${actTeams(s).map(t => `<option${actTeamOf(c, s) === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}${can && actOf(c).includes(s) ? `<p class="pcard__out"><button type="button" class="btn sm" data-spx="out" data-id="${esc(c.id)}" data-a="${esc(s)}">Remove from ${esc(s.toLowerCase())}</button></p>` : ''}</article>`;
 }
-function playerBox(c) {
-  const P = playerProfiles(c), sports = sportsList().filter(s => actOf(c).includes(s) || P[s]);
+/* beta 1.93 (the owner, 23/12: "the player profile can be bigger on the computer, only if who opens it is a coach"): for a person of Sports, on a computer, the profile of a player
+   comes first in the file, under the phase and the school, and it is drawn larger (.pbig). Everybody else, and every phone, keep it where it was */
+function playerSports(c) { const P = playerProfiles(c); return sportsList().filter(s => actOf(c).includes(s) || P[s]); }
+function playerBig(c) { return !isPhone() && !GUEST && (sportsMain() || sportsCentre()) && playerSports(c).length > 0; }
+function playerBox(c, big) {
+  const P = playerProfiles(c), sports = playerSports(c);
   if (!sports.length && !hasFlag('Sports') && !(USER && USER.admin)) return '';
   const can = !!USER && !GUEST && (hasFlag('Sports') || !!USER.admin), open = hasFlag('Sports') || route().q.get('go') === 'playerbox';
-  return `<details class="card more" id="playerbox"${open ? ' open' : ''}><summary>Player profile <span class="chip c-orange">Draft</span>${sports.length ? ': ' + esc(sports.join(', ')) : ''}</summary><div class="pbox">
+  return `<details class="card more${big ? ' pbig' : ''}" id="playerbox"${open ? ' open' : ''}><summary>Player profile${sports.length ? ': ' + esc(sports.join(', ')) : ''}</summary><div class="pbox">
     ${healthLine(c)}${sports.length ? sports.map(s => playerOne(c, s, P[s], can && sportOpen(s))).join('') : '<p class="sub">Not a player of any sport.</p>'}
     ${can ? `<div class="pmore">${sportsList().filter(s => !actOf(c).includes(s) && sportOpen(s)).map(s => `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(s)}&id=${esc(c.id)}">Add to ${esc(s.toLowerCase())}</a>`).join('')}</div>` : ''}</div></details>`;
 }
@@ -9782,7 +9836,7 @@ function vPlayers(r) {
   const acts = `${can ? `<a class="btn pri" href="#/players/new${aq}">Add a player</a><a class="btn" href="#/players/out${s ? aq : '?from=all'}">Remove a player</a>` : ''}<button type="button" class="btn" data-plxl="1"${ph ? ' aria-label="All the players in Excel"' : ''}>${dsIcon('excel')}${ph ? 'Excel' : 'All the players in Excel'}</button>`;
   const grp = s && sportHead(s) ? `<a class="btn" href="#/sport/groups${aq}">Groups</a>` : '';
   const chips = `<div class="qchips plchips" role="group" aria-label="Sport">${[''].concat(L).map(x => `<a href="#" data-q="a=${encodeURIComponent(x)}&g=" class="${x === s ? 'on' : ''}"${x === s ? ' aria-current="true"' : ''}>${x ? esc(x) : 'All sports'} · ${n(x)}</a>`).join('')}</div>`;
-  return `<div class="top${ph ? ' ctop2 attop' : ''}"><div><h1>Players <span class="chip c-orange">Draft</span></h1><p class="lead" id="pllead">${plLead(P)}</p></div>${ph ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap">${acts}${grp}<a class="btn" href="#/activities${aq}">Attendance</a><a class="btn" href="#/week/Sports">Weekly plan</a></div>`}</div>
+  return `<div class="top${ph ? ' ctop2 attop' : ''}"><div><h1>Players</h1><p class="lead" id="pllead">${plLead(P)}</p></div>${ph ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap">${acts}${grp}<a class="btn" href="#/activities${aq}">Attendance</a><a class="btn" href="#/week/Sports">Weekly plan</a></div>`}</div>
   ${ph ? `<div class="placts placts--sm">${acts.replace(/class="btn( pri)?"/g, 'class="btn sm$1"')}${grp.replace('class="btn"', 'class="btn sm"')}</div>` : ''}
   ${chips}
   <div class="card filters fold cfilt frow plfilt${UI.fopen ? ' open' : ''}">
@@ -9801,7 +9855,7 @@ function plLead(P) { const k = P.kids.length, d = P.kids.filter(c => plProfiled(
 function vPlayerForm(c, q) {
   const s = q.get('sport') || sportsList()[0], e = playerProfiles(c)[s] || {};
   if (!sportOpen(s)) return `<div class="top"><div><h1>Player profile</h1></div><a class="btn pgb" href="#/child/${esc(c.id)}?go=playerbox">Back</a></div><p>${esc(actOnly(s))}.</p>`;
-  return `<div class="top"><div><h1>Player profile · ${esc(s)} <span class="chip c-orange">Draft</span></h1><p class="lead">${esc(fullName(c))} · ID ${esc(kidId(c))}${e.date ? ' · last written on ' + esc(fmtDate(e.date)) + ' by ' + esc(byText(e)) : ' · not written yet'}</p></div><a class="btn pgb" href="#/child/${esc(c.id)}">Back</a></div>
+  return `<div class="top"><div><h1>Player profile · ${esc(s)}</h1><p class="lead">${esc(fullName(c))} · ID ${esc(kidId(c))}${e.date ? ' · last written on ' + esc(fmtDate(e.date)) + ' by ' + esc(byText(e)) : ' · not written yet'}</p></div><a class="btn pgb" href="#/child/${esc(c.id)}">Back</a></div>
   <form class="card" data-form="player" style="max-width:720px"><input type="hidden" name="childId" value="${esc(c.id)}"><input type="hidden" name="sport" value="${esc(s)}"><div class="fs two">
     ${PLAYER_FIELDS.map(([k, l, t]) => t === 'select' ? field(l, k, e[k] || '', 'select', { options: opt(PLAYER_LEVELS, e[k] || '', 'Choose') }) : t === 'textarea' ? field(l, k, e[k] || '', 'textarea', { wide: true, rows: 3 }) : t === 'date' ? field(l, k, e[k] || '', 'date', { attrs: ' min="' + today() + '"' }) : field(l, k, e[k] || '')).join('')}</div>
     <button class="btn pri" style="margin-top:12px">Save the profile</button></form>`;
@@ -12220,6 +12274,8 @@ const ASK_MORE = [
   'Weekly plan: Duplicate last week copies the plan of the week before. A Word file chosen in the form fills the days by itself; check them before you send.',
   'Reports: open Reports, choose the section and the month. Download in Word makes the file with figures and words. Export has the Excel. Names shows who is counted. A figure is a link: it says who is counted and where the records are written. A wrong figure is corrected in the records it comes from, not in the report. The report of a month is due on the 5th of the next month.',
   'How many people are in a centre or a phase today: open People, Filters choose the phase, the age, the sex and more, and the page says how many people are left. Clear filters shows everyone again.',
+  'Every list of people opens on everyone. The first button of a row (Everyone, All groups, All schools, All classes) takes everybody, the other buttons filter. After Back from a file the search and the filters are off: the button Last search, under the filters, puts them back. A register keeps its group, class and day.',
+  'Check the register: open Attendance of a centre, then Check the register (on a phone behind Change). It lists everyone on the register, and each line changes phase, status, school and class. To check keeps only the people who may have left or are in another phase, Something missing only the files with a gap.',
   'Externals: the people who come from outside only for sport. People has the button Externals over the list. They are on the registers of their sport, and the registers and the totals of the centres leave them out. A coach who makes the file of a new player chooses Externals as the phase. The Education office moves a file there: open the file, Change status or centre, Move to another centre, Externals.',
   'Sports: the coaches use Players and Attendance. Add a player looks for the person in all the files first, New player makes the file. Remove a player takes the person off the sport, the file stays. Groups are changed by the head of the sport. Case studies of Sports are in Reports, Case studies.',
   'Skills training and computer class: each has its own register, students and report, under More for its teacher.',
@@ -12852,7 +12908,7 @@ function officeMonth() {
   const taken = (centre, grp, every) => { const kids = S.children.filter(c => isCurrent(c) && attIn(c, centre, grp)).map(c => attKey(c, centre)); let n = 0; for (const d of Object.keys(S.attendance)) if (inRange(d, a, t) && (every || wkd(d)) && kids.some(k => (S.attendance[d] || {})[k] != null)) n++; return n; };
   const wd = officeWeekdays(a, t), all = Number(t.slice(8)), lu = uniq(S.outreach.filter(o => o.type === 'Drop-in' && inRange(o.date, a, t) && wkd(o.date)).map(o => o.date)).length;
   out.push({ label: 'Luigi', what: 'weekdays with the drop-in sheet', done: lu, of: wd, cat: 'luigi', href: '#/attendance?c=Luigi' });
-  out.push({ label: 'Minsundu', what: 'days with the UCC register taken (every day)', done: taken('Minsundu', 'UCC', true), of: all, cat: 'minsundu', href: '#/attendance?c=Minsundu' });
+  out.push({ label: 'Minsundu', what: 'days with the UCC register taken (every day)', done: taken('Minsundu', 'UCC', true), of: all, cat: 'minsundu', href: '#/attendance?c=Minsundu&g=UCC' });
   out.push({ label: 'Nkwazi Centre', what: 'weekdays with the register taken', done: taken('Nkwazi', 'All'), of: wd, cat: 'nkwazi', href: '#/attendance?c=Nkwazi' });
   out.push({ label: 'Family Section', what: fp ? 'home visits of the plan done' : 'no plan of visits for this month', done: fd, of: fp, cat: 'blue', href: `#/visits?vt=Family&vtab=plan&m=${m}` });
   out.push({ label: 'School Section', what: sp ? 'pupils of the plan visited' : 'no plan of visits for this month', done: sd, of: sp, cat: 'blue', href: `#/visits?vt=School&vtab=plan&m=${m}` });
