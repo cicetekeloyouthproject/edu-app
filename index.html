@@ -1826,6 +1826,7 @@ a.wpcard:hover{border-color:var(--blue);border-top-color:var(--c)}
 .askqb{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);width:100%;min-height:var(--touch-min);padding:var(--space-2) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:var(--type-body-strong) var(--font-text);text-align:left;cursor:pointer}
 .askqb:hover,.askit.on .askqb{border-color:var(--blue)}.askqb .cyp-icon{flex:none;color:var(--blue)}
 .aska{margin:var(--space-2) 0 var(--space-3);padding-left:var(--space-8);font:var(--type-body) var(--font-text);color:var(--ink)}.aska li{margin-bottom:var(--space-1)}
+.askgo{display:flex;align-items:center;gap:var(--space-3);font:var(--type-small) var(--font-text);color:var(--ink-muted)}.askgo .btn{flex:none}.askai{padding:var(--space-3);border:1px solid var(--blue);border-radius:var(--radius-control)}.askai .askh{margin-top:0}.askai p{margin:var(--space-2) 0 0}
 .askpg{display:flex;flex-wrap:wrap;gap:var(--space-2)}.askno{margin:var(--space-3) 0;color:var(--ink-muted)}.askft{margin:0;font:var(--type-small) var(--font-text)}
 @media (max-width:899.98px){
   .askbtn{bottom:calc(var(--bar-height) + var(--space-6) + env(safe-area-inset-bottom))}
@@ -2794,7 +2795,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.88';
+const VERSION = 'beta 1.89';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -12108,8 +12109,8 @@ FORMS.tgpropose = o => {
 /* ---------- Ask (beta 1.10, 1/12/2026): help on the page one is on ----------
    A button at the bottom right of every page. It opens a small panel: the questions of the page, each with its steps, and a search over all the questions.
    Everything is written here: it works without internet and nothing of what is on the screen leaves the phone.
-   Level 2, not built: an answer from an AI model for the questions that are not here. It would go through the script of the shared database,
-   and it would receive only the question, the name of the page and these texts, never the records. The place for it is askMiss(). */
+   Level 2 (the owner, 23/12/2026): the button Ask the AI sends the question to Gemini through the script of the shared database (cypAsk in Code.gs).
+   It receives the question without names (askClean), the name of the page, the kind of account and the help texts, never the records. */
 const ASK = [
   { k: 'start', t: 'Opening the app', q: [
     ['How do I enter?', ['Open the app.', 'Tap your name.', 'Sign in with Google.']],
@@ -12162,7 +12163,6 @@ function askItem(pg, i, open) { const [q, a] = pg.q[i], id = pg.k + ':' + i; ret
 function askFind(text) { const words = String(text || '').toLowerCase().match(/[a-z]{3,}/g) || []; if (!words.length) return null; const out = [];
   for (const pg of ASK) pg.q.forEach((x, i) => { const hay = (x[0] + ' ' + x[1].join(' ') + ' ' + pg.t).toLowerCase(), n = words.filter(w => hay.includes(w)).length + words.filter(w => x[0].toLowerCase().includes(w)).length; if (n) out.push({ pg, i, n }); });
   return out.sort((a, b) => b.n - a.n).slice(0, 6); }
-/* no answer written for the question: level 2 would ask the AI model here */
 function askMiss() { return `<p class="askno">No answer here yet. Ask the Education office, or tap More and then Comment.</p>`; }
 function askList() {
   const hit = askFind(UI.askq), open = UI.aska || '';
@@ -12170,26 +12170,93 @@ function askList() {
   const here = askPage(), pg = ASK.find(x => x.k === UI.askPg) || here, rest = ASK.filter(x => x !== pg);
   return `<h3 class="askh">${pg === here ? 'On this page: ' : ''}${esc(pg.t)}</h3>${pg.q.map((x, i) => askItem(pg, i, open === pg.k + ':' + i)).join('')}<h3 class="askh">Other pages</h3><div class="askpg">${rest.map(x => `<button type="button" class="btn sm" data-ask="pg" data-id="${x.k}">${esc(x.t)}</button>`).join('')}</div>`;
 }
-function askDraw() { const b = document.getElementById('askres'); if (b) b.innerHTML = askList(); }
+/* ---------- the AI ---------- */
+function askAiOn() { return !IS_DEMO && syncOn() && gaOn() && !!gaSess(); }
+/* words that stay even when a person has them as a name: those of the help texts, and the small words of a question */
+const ASK_WORDS = 'the and for with from what when where who why how can not does did has have had was were are you she her him his they them this that there then than into out off all any one two new old day days week month year add change delete remove move find open close save send make take give get put see show write read list name names person people child children boy girl staff centre luigi minsundu nkwazi ucc youth sports family school schools counselling skills training computer class register attendance report reports visit visits task tasks plan file files photo phone internet google excel word pdf cyp edu app home help more today yesterday tomorrow monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december zambia ndola'.split(' ');
+/* what the AI knows besides the written questions: each line is a thing the app does today, checked on the pages. A page that changes changes its line here too */
+const ASK_MORE = [
+  'Menu: on a computer the pages are in the bar on top, on a phone at the bottom of the screen. More holds the pages that are not in it. Which pages a person sees depends on the work of the person.',
+  'Sign in: Google is used in place of the PIN. Tap your name, then sign in with your Google account. The device stays signed in for 30 days. When Google says that the account is not on the list, or the name is taken, ask the Education office.',
+  'Sign out: on a phone tap More, then Sign out, or tap your initials on top. On a computer tap your initials on top.',
+  'A computer used by several people: tap your initials on top and tick "Computer used by several people". It then asks Google every time the app opens.',
+  'Register, marks of Minsundu: Present, Home, Boarding school, Street, Sick. The non-residents of Minsundu have Present, Absent, Street and Sick. Nkwazi has Present, Absent, Sick and Permission. Sports has Present, Absent, Permission and Sick. The computer class also has Still at school.',
+  'Register: there is no mark for a person who comes late. Mark Present.',
+  'Register of another day: tap Before and After beside the date. On a phone the other registers and the month are behind Change, beside the title. The register of a centre is marked only by the people who work in that centre; the others read the attendance in the file of the person, in the part Attendance.',
+  'Register: a mistake is changed by tapping the right mark on the row of the person. After the report of the month is sent, the records of that month are closed: ask the Education office.',
+  'Luigi: the daily sheet is in Attendance. Tap a name to tick it, Undo takes back the last tap, then tap Finish the sheet. It can be changed after.',
+  'File of a person: the buttons on top are Record a visit, Something happened, Refer to a section, Change status or centre, and Edit. The people of the centre of the person, the Family, School and Counselling Sections, the supervisors, the heads and the Education office change a file. The others read it, and they can write Something happened and refer the person.',
+  'Something happened: open the file of the person, tap Something happened, choose what it was (for example "Sick, medical attention", "Child protection concern", "Sneaked out" or "Came back"), write it and tap Save in the history. A child protection concern is read by who wrote it, the staff member who follows the person, the head of the centre, the counsellors and the Education office.',
+  'Change status or centre, in the file: move to another centre; resident, in transit or non-resident; active or semi-active; reintegrated with the family; close the file. A closed file can be reopened from the same page.',
+  'Photo of a person: open the file, tap Edit, choose or take the photo, then save.',
+  'Documents: the file of a person keeps them in the part Documents (for example the birth certificate). There you add one with Add the document, or open one that is there. The app does not make certificates. To print, open the document and use the print of the phone or computer.',
+  'Refer a person: open the file and tap Refer to a section, or tap More, People and sections, Referrals, then Refer a person. Choose the section and why, then tap Refer. The section finds it in its To do.',
+  'Counselling: who does not work in Counselling taps More, then Ask for counselling. The page shows where the counsellor is each day and has the form to ask. A coach or a teacher finds the days under More, People and sections, Plan of the counsellor, and refers the person from the file.',
+  'Group activities (workshops, parents meetings, outings): tap More, Group activities, then Record a group activity. Tick the people who took part and tap Save the activity. Edit and Cancel are beside each activity in the list.',
+  'Planner: tap More, then Planner, for your own days. Tap Plan this day, write where you are and what you do, then Save the day.',
+  'Tasks: beside a task there are On it and Done, and Your answer to write back to who gave it. Who gave a task has Remind, Edit and Delete. A person who cannot give tasks asks the supervisor or the head of the section.',
+  'Weekly plan: Duplicate last week copies the plan of the week before. A Word file chosen in the form fills the days by itself; check them before you send.',
+  'Reports: open Reports, choose the section and the month. Download in Word makes the file with figures and words. Export has the Excel. Names shows who is counted. A figure is a link: it says who is counted and where the records are written. A wrong figure is corrected in the records it comes from, not in the report. The report of a month is due on the 5th of the next month.',
+  'How many people are in a centre or a phase today: open People, Filters choose the phase, the age, the sex and more, and the page says how many people are left. Clear filters shows everyone again.',
+  'Sports: the coaches use Players and Attendance. Add a player looks for the person in all the files first, New player makes the file. Remove a player takes the person off the sport, the file stays. Groups are changed by the head of the sport. Case studies of Sports are in Reports, Case studies.',
+  'Skills training and computer class: each has its own register, students and report, under More for its teacher.',
+  'Form that does not save: the fields that are missing or wrong are marked and listed over the button. Tap a line of the list to go to the field. A text half written stays on the device.',
+  'Records on the device: "Saved" means kept on this device, "Sending" or "Offline" that something still has to be sent. Do not clear the data of the browser while something is waiting.',
+  'The app cannot: call, send messages to families, make payments, print by itself, or delete a file. A site admin can remove a file made by mistake: ask the Education office.' ];
+let _ASKV = null;
+function askHelp() { const d = document.createElement('div'); d.innerHTML = vHelp().replace(/<\/(p|li|h\d|div|summary|td|a)>/g, '$&\n');
+  return ASK.map(pg => 'PAGE ' + pg.t + '\n' + pg.q.map(x => x[0] + '\n' + x[1].map(y => '- ' + y).join('\n')).join('\n')).join('\n\n') + '\n\nHOW IT WORKS\n' + d.textContent.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() + '\n\nMORE ABOUT THE APP\n' + ASK_MORE.map(x => '- ' + x).join('\n'); }
+/* takes out what says who: the names of the children and of the staff, any other word with a capital inside the sentence, addresses, long numbers */
+function askClean(text) {
+  if (!_ASKV) _ASKV = new Set((ASK_WORDS.join(' ') + ' ' + askHelp()).toLowerCase().match(/[a-z]{2,}/g));
+  const N = new Set(), put = x => (String(x || '').toLowerCase().match(/[\p{L}]{2,}/gu) || []).forEach(w => N.add(w));
+  for (const c of S.children) { put(c.name); put(c.surname); put(c.nickname); } for (const s of S.staff) put(s.name);
+  let first = true;
+  return String(text || '').replace(/\S+@\S+/g, '[address]').replace(/\+?\d[\d ]{2,}\d|\d{4,}/g, m => /^(19|20)\d\d$/.test(m) ? m : '[number]')
+    .replace(/\[(?:address|number)\]|[\p{L}][\p{L}'\u2019-]*|[.?!]/gu, m => {
+      if (/^[.?!]$/.test(m)) { first = true; return m; } if (m[0] === '[') { first = false; return m; }
+      const w = m.toLowerCase().replace(/['\u2019]s$/, ''), cap = m[0] !== m[0].toLowerCase(), start = first, bits = w.split(/['\u2019-]/); first = false;
+      const known = bits.every(x => x.length < 2 || _ASKV.has(x)), named = bits.some(x => N.has(x));
+      return named && (!known || cap && !start && !ASK_WORDS.includes(w)) || cap && !start && !known && m.length > 1 ? '[name]' : m; })
+    .replace(/\[name\](\s+\[name\])+/g, '[name]').replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+const ASK_ERR = { ask_limit: 'The AI has answered all the questions it can for today. It answers again tomorrow.', ask_busy: 'The AI is busy. Try again in a minute.', off: 'The AI needs internet. The written answers are here below.' };
+function askAiBox() { const a = UI.askAi; if (!a) return '';
+  const body = a.st === 'wait' ? '<p class="askno">The AI is writing...</p>' : a.st === 'err' ? `<p class="askno">${esc(a.msg)}</p>`
+    : `${a.lines.length > 1 ? `<ul class="aska">${a.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(a.lines[0])}</p>`}<p class="askno">Written by an AI, which can make mistakes. Question sent: ${esc(a.q)}</p>`;
+  return `<div class="askai" role="status"><h3 class="askh">Answer of the AI</h3>${body}</div>`; }
+async function askAi() {
+  const el = document.getElementById('askin'), q = askClean(el ? el.value : UI.askq); if (q.length < 3) { if (el) el.focus(); return; }
+  if (UI.askAi && UI.askAi.st === 'wait') return;
+  const a = UI.askAi = { q, st: 'wait' }, bad = msg => { a.st = 'err'; a.msg = msg; }; askDraw(); const box = document.getElementById('askres'); if (box) box.scrollTop = 0;
+  if (navigator.onLine === false) bad(ASK_ERR.off);
+  else try { const r = await syncPost({ action: 'ask', q, page: askPage().t, kind: roleKind(), help: askHelp() });
+    a.lines = r.ok ? String(r.text).split('\n').map(x => x.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, '').replace(/\*\*|`/g, '').trim()).filter(Boolean) : [];
+    if (a.lines.length) a.st = 'ok'; else bad(ASK_ERR[r.error] || 'The AI cannot answer now. Ask the Education office, or tap More and then Comment.');
+  } catch (e) { bad(ASK_ERR.off); }
+  if (UI.askAi === a) askDraw();
+}
+function askDraw() { const b = document.getElementById('askres'); if (b) b.innerHTML = askAiBox() + askList(); }
 function askClose() { const p = document.getElementById('askpanel'); if (p) p.remove(); UI.askOn = false; const b = document.querySelector('.askbtn'); if (b) b.focus(); }
 function askShow() {
-  askClose(); UI.askOn = true; UI.askq = ''; UI.aska = ''; UI.askPg = '';
+  askClose(); UI.askOn = true; UI.askAi = null; UI.askq = ''; UI.aska = ''; UI.askPg = '';
   const d = document.createElement('div'); d.id = 'askpanel'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Ask about this page');
-  d.innerHTML = `<div class="askhd"><h2>Ask</h2><button type="button" class="btn sm" data-ask="close">Close</button></div><label class="f"><span>Your question</span><input class="in" id="askin" type="search" autocomplete="off" placeholder="How do I..."></label><div id="askres"></div><p class="askft"><a href="#/help" data-ask="help">How it works</a></p>`;
+  d.innerHTML = `<div class="askhd"><h2>Ask</h2><button type="button" class="btn sm" data-ask="close">Close</button></div><label class="f"><span>Your question</span><input class="in" id="askin" type="search" autocomplete="off" placeholder="How do I..."></label>${askAiOn() ? `<div class="askgo"><button type="button" class="btn pri" data-ask="ai">Ask the AI</button><span>Do not write the name of a child. Google can read the question.</span></div>` : ''}<div id="askres"></div><p class="askft"><a href="#/help" data-ask="help">How it works</a></p>`;
   document.body.appendChild(d); askDraw(); if (!isPhone()) document.getElementById('askin').focus();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-ask]'); if (!b) return; const act = b.dataset.ask;
   if (act === 'open') { e.preventDefault(); return UI.askOn ? askClose() : askShow(); }
   if (act === 'close' || act === 'help') return askClose();
+  if (act === 'ai') return void askAi();
   if (act === 'q') { UI.aska = UI.aska === b.dataset.id ? '' : b.dataset.id; if (UI.aska) troubleNote('help', UI.aska); askDraw(); const el = document.querySelector('#askres .askit.on'); if (el) el.scrollIntoView({ block: 'nearest' }); return; }
   if (act === 'pg') { UI.askPg = b.dataset.id; UI.askq = ''; UI.aska = ''; const i = document.getElementById('askin'); if (i) i.value = ''; askDraw(); const r = document.getElementById('askres'); if (r) r.scrollTop = 0; }
 });
 let _ASKT = 0;
-document.addEventListener('input', e => { if (e.target.id !== 'askin') return; UI.askq = e.target.value; UI.aska = ''; UI.askPg = ''; askDraw();
+document.addEventListener('input', e => { if (e.target.id !== 'askin') return; UI.askq = e.target.value; if (UI.askAi && UI.askAi.st !== 'wait') UI.askAi = null; UI.aska = ''; UI.askPg = ''; askDraw();
   /* a question that stays two seconds with no answer is counted: it says what Ask does not explain yet (beta 1.38) */
   clearTimeout(_ASKT); const q = UI.askq; _ASKT = setTimeout(() => { const h = askFind(q); if (UI.askOn && UI.askq === q && h && !h.length) troubleNote('ask', q.slice(0, 60)); }, 2000); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.askOn) askClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.askOn) askClose(); if (e.key === 'Enter' && e.target.id === 'askin' && askAiOn()) { e.preventDefault(); askAi(); } });
 /* phone (beta 1.13): the Ask button leaves the screen while the page scrolls down, so it never covers the row being read or marked; it comes back when the page scrolls up, at the top, and on a new page */
 (() => { let y0 = 0, wait = false;
   window.addEventListener('scroll', () => { if (wait) return; wait = true; requestAnimationFrame(() => { wait = false; const y = window.scrollY, d = y - y0; if (Math.abs(d) < 8) return; y0 = y; document.body.classList.toggle('ask-away', d > 0 && y > 80 && !UI.askOn); }); }, { passive: true });
