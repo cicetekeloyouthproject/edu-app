@@ -2781,6 +2781,15 @@ a.actday__b{border:2px solid currentColor}
 .rofs{border:0;margin:0;padding:0;min-width:0}
 .spgot{margin:6px 0}
 .spgot dd{white-space:pre-wrap;overflow-wrap:anywhere}
+/* beta 1.90: the recycle bin (bin.js) */
+.binfil{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--space-3)}
+.binrow{display:flex;align-items:flex-start;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line)}
+.binn{margin:0 0 var(--space-2)}
+.binrow__w{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.binrow__why{font:var(--type-small-strong) var(--font-text)}
+.binrow__b{flex:none;display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end;max-width:50%}
+@media (max-width:899.98px){.binfil{grid-template-columns:minmax(0,1fr)}
+  .binrow{flex-wrap:wrap}.binrow__w{flex-basis:calc(100% - 60px)}.binrow__b{flex:1 1 100%;max-width:none;justify-content:flex-start;padding-left:calc(48px + var(--space-3))}.binrow__b .btn{min-height:var(--touch-min)}.binrow__w .cname{display:inline-block;padding:11px 0;margin:-11px 0}}
 
 
 </style>
@@ -2795,7 +2804,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.89';
+const VERSION = 'beta 1.90';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -2813,7 +2822,7 @@ const FAMILY_SECTIONS = ['UCC', 'Youth', 'Nkwazi'];
 const STATUSES = ['Active', 'Semi-active', 'Follow-up', 'Closed'];
 const STATUS_LABEL = { 'Active': 'Active', 'Semi-active': 'Semi-active', 'Follow-up': 'Reintegrated, in 2-year follow-up', 'Closed': 'File closed' };
 const STATUS_CHIP = { 'Active': 'c-green', 'Semi-active': 'c-yellow', 'Follow-up': 'c-purple', 'Closed': '' };
-const CLOSE_REASONS = ['2-year follow-up completed', 'Left the programme, no longer comes', 'Transferred to another partner', 'Moved to another Cicetekelo centre', 'Went back to the family', 'Moved to another town', 'Returned to Social Welfare', 'Ran away / lost contact', 'Stopped school', 'Completed school', 'Died', 'Aged out of the programme', 'Other'];
+const CLOSE_REASONS = ['2-year follow-up completed', 'Left the programme, no longer comes', 'Transferred to another partner', 'Moved to another Cicetekelo centre', 'Went back to the family', 'Moved to another town', 'Returned to Social Welfare', 'Ran away / lost contact', 'Stopped school', 'Completed school', 'Died', 'Aged out of the programme', 'Duplicate of another file', 'Not a person of the project', 'Other'];
 const SCHOOL_TYPES = ['Nkwazi community school', 'Literacy class (Minsundu)', 'Luigi Special School', 'GRZ primary', 'GRZ secondary', 'Private school', 'College / skills training', 'Not in school'];
 const VISIT_PURPOSES = ['Family tracing', 'Assessment', 'Follow-up', 'Emergency', 'School visit'];
 const VISIT_WHERE = ['Home', 'School', 'Phone', 'Other'];
@@ -3877,7 +3886,7 @@ function vChildren(r) {
   const sel = (name, options, val, label, cls) => `<label class="f${cls ? ' ' + cls : ''}">${label}<select class="in" data-filter="${name}">${options}</select></label>`;
   /* a phone (beta 1.15): the title with "Add a child", the search with "Filters", then the names. Age and order are in the filters; the admissions and the files that miss information come after the list */
   const ph = isPhone(), paths = `<a class="btn" href="#/paths${SECTION_KEYS.includes(q.get('section')) ? '?ps=' + esc(q.get('section')) : q.get('section') === 'Minsundu' ? '?ps=UCC' : ''}">Discharges and transfers</a>`;
-  return `<div class="top ${ph ? 'ctop2 attop' : 'ctop'}"><div><h1>People</h1><p class="lead">${childrenLead(list)}</p></div>${ph ? (kidNewCan() ? '<a class="btn pri sm" href="#/child/new">Add a person</a>' : '') : `<div class="ctools" style="display:flex;gap:8px;flex-wrap:wrap">${q.get('grp') === 'ABA' ? `<button class="btn" data-mact="abasheet" data-y="${today().slice(0, 4)}">Export in Excel: scheda ABA ${today().slice(0, 4)} (italiano)</button>` : ''}${paths}<button class="btn hidem" data-act="exportlist">Export in Excel</button>${kidNewCan() ? '<a class="btn pri" href="#/child/new">Add a person</a>' : ''}</div>`}</div>
+  return `<div class="top ${ph ? 'ctop2 attop' : 'ctop'}"><div><h1>People</h1><p class="lead">${childrenLead(list)}</p></div>${ph ? (kidNewCan() ? '<a class="btn pri sm" href="#/child/new">Add a person</a>' : '') : `<div class="ctools" style="display:flex;gap:8px;flex-wrap:wrap">${q.get('grp') === 'ABA' ? `<button class="btn" data-mact="abasheet" data-y="${today().slice(0, 4)}">Export in Excel: scheda ABA ${today().slice(0, 4)} (italiano)</button>` : ''}${paths}${binLink('')}<button class="btn hidem" data-act="exportlist">Export in Excel</button>${kidNewCan() ? '<a class="btn pri" href="#/child/new">Add a person</a>' : ''}</div>`}</div>
   ${abaSeg(q, 'grp')}
   <div class="card filters fold cfilt frow${UI.fopen ? ' open' : ''}">
     <label class="f"><span class="flab">Search</span><input class="in" id="search" placeholder="Name, nickname, ID or compound" value="${esc(UI.q)}"></label>${filtBtn()}
@@ -3896,7 +3905,7 @@ function vChildren(r) {
   <div class="card csort"><label class="f">Age<select class="in" data-filter="age">${opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All ages')}</select></label><label class="f">Sort by<select class="in" data-filter="cs">${opt(CHILD_SORTS.filter(x => lcsOn() || !/^lcs/.test(x[0])).map(x => ({ v: x[0], l: x[1] })), /^(sex|res)/.test(q.get('cs') || '') ? '' : q.get('cs') || 'name')}</select></label>${catSelect(q, 'cwide')}${childFiltersOn(q) ? '<a class="btn" href="#" data-q="age=&edu=&hv=&lcs=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a>' : ''}</div>
   ${ph ? '' : recordsPanel()}
   ${q.get('issue') === 'section' && list.length ? `<div class="note" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span>At import, people under 18 went to UCC and the others to the Youth Centre. Move the ones that are wrong (open the profile, then "Change status or centre"), then confirm the rest.</span><button class="btn" data-act="confirmall">Confirm UCC or Youth for these ${list.length}</button></div>` : ''}
-  <div class="card" style="padding:6px 8px" id="childTable">${childRows(list)}</div>${ph ? `<div class="cafter">${paths}</div>${recordsPanel()}` : ''}`;
+  <div class="card" style="padding:6px 8px" id="childTable">${childRows(list)}</div>${ph ? `<div class="cafter">${paths}${binLink('')}</div>${recordsPanel()}` : ''}`;
 }
 
 function secList(v) { const out = []; for (const k of String(v || '').split(',')) { if (k === 'Minsundu') out.push('UCC', 'Youth'); else if (SECTIONS[k]) out.push(k); } return out; }
@@ -4150,7 +4159,7 @@ function vStatus(c, q) {
   const list = closed ? [] : !mine ? [['move', 'Now at ' + SECTIONS[c.section].label + '. You can move the person to your centre']] : [take.length ? ['move', 'Now at ' + SECTIONS[c.section].label] : null, centreOf(c) === 'Minsundu' ? ['resid', 'Now: ' + (c.residence || 'not written')] : null, c.section === 'Luigi' || c.streetCat ? ['street', 'Now: ' + (c.streetCat ? STREET_CATS[c.streetCat] : 'not on the street, or not known')] : null, ['activity', 'Now: ' + (c.status === 'Semi-active' ? 'Semi-active' : c.status === 'Follow-up' ? STATUS_LABEL[c.status] : 'Active')], c.status !== 'Follow-up' && inProject(c) ? ['reintegrate', ''] : null, ['close', '']].filter(Boolean);
   if (F[act] && (act === 'remove' ? rm : closed || list.some(x => x[0] === act))) return top(F[act][0], !closed || act === 'remove') + F[act][1]();
   const go = dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go'), row = (href, t, n) => `<a class="cyp-row cyp-row--link strow" href="${href}"><span class="cyp-row__text"><b>${esc(t)}</b>${n ? `<span>${esc(n)}</span>` : ''}</span>${go}</a>`;
-  return top('Change status or centre') + `<section class="card stlist"><div class="cyp-rows">${list.map(([k, n]) => row(`#/child/${id}/status?do=${k}`, F[k][0], n)).join('')}${typeof joinCan === 'function' && joinCan() ? row(`#/child/${id}/join`, 'Two files, one person', 'Join with the other file') : ''}${rm ? row(`#/child/${id}/status?do=remove`, 'Remove this file', 'Made by mistake or for practice') : ''}</div></section>`;
+  return top('Change status or centre') + `<section class="card stlist"><div class="cyp-rows">${list.map(([k, n]) => row(`#/child/${id}/status?do=${k}`, F[k][0], n)).join('')}${typeof joinCan === 'function' && joinCan() ? row(`#/child/${id}/join`, 'Two files, one person', 'Join with the other file') : ''}${rm ? row(`#/child/${id}/status?do=remove`, 'Remove this file', 'It goes to the recycle bin') : ''}</div></section>`;
 }
 /* the move form shows what its centre asks */
 /* the parts of the child form that belong to one centre: in sight for that centre only; what is out of sight is not sent, and the file keeps what it holds */
@@ -4362,7 +4371,7 @@ function vAttendance0(r) {
   <div class="attctl">
     ${ph ? `<div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg(centre)}<p class="sec" style="margin:0">Another group, day or view</p>` : quick ? `<details class="qctl" open><summary>Change group, day or view</summary>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${own ? (own.classes || own.home ? '' : regNamesBtn(centre)) : `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${l} · ${S.children.filter(c => isCurrent(c) && attIn(c, centre, k)).length}</a>`).join('')}</div>`}
     <input class="in" type="date" value="${d}" max="${today()}" data-filter="d" style="width:auto" aria-label="Another day">
-    <div class="seg" role="group" aria-label="How to mark"><a href="#" data-q="av=quick" class="${quick ? 'on' : ''}">Quick marking</a><a href="#" data-q="av=day" class="${mode === 'day' ? 'on' : ''}">Full list</a><a href="#" data-q="av=month" class="${month ? 'on' : ''}">Month register</a></div>${RF_CENTRES.includes(centre) && !GUEST && (regTake(centre) || seesOverview()) ? `<a class="btn" id="rflink" href="#/regfix?c=${esc(centre)}${grp && grp !== 'All' ? '&g=' + esc(grp) : ''}">Check the register</a>` : ''}</div>${ph ? '</div>' : quick ? '</details>' : ''}</div>
+    <div class="seg" role="group" aria-label="How to mark"><a href="#" data-q="av=quick" class="${quick ? 'on' : ''}">Quick marking</a><a href="#" data-q="av=day" class="${mode === 'day' ? 'on' : ''}">Full list</a><a href="#" data-q="av=month" class="${month ? 'on' : ''}">Month register</a></div>${RF_CENTRES.includes(centre) && !GUEST && (regTake(centre) || seesOverview()) ? `<a class="btn" id="rflink" href="#/regfix?c=${esc(centre)}${grp && grp !== 'All' ? '&g=' + esc(grp) : ''}">Check the register</a>` : ''}${binLink(binOfReg(centre))}</div>${ph ? '</div>' : quick ? '</details>' : ''}</div>
   ${centre === 'Nkwazi' && !quick ? nkzSchoolSeg(q) : ''}
   ${own ? regDropBox(centre) : ''}
   ${quick ? attQuick(q, centre, grp, d) + attWho(centre) + attCheckTop(centre, grp, d) : `${attWho(centre)}
@@ -4549,7 +4558,7 @@ function vHelp() {
     <section class="card"><h2>The file of a person</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6">${li([
       'Each person has one file, with the same ID at Luigi, Minsundu and Nkwazi, so every centre reads what the others wrote about the child.',
       'The file holds the path between the centres, school and term results, monthly reports, documents, referrals and history.',
-      'A file is closed and reopened, never deleted.',
+      'A closed file can be reopened. Closed and removed files are in the Recycle bin, in People.',
       'To take back a line written by mistake, tap Cancel next to that line in the history.',
       'A guest (first name on the opening screen) sees no names, photos or personal details and cannot change anything.'])}</ul></section>
     <section class="card"><h2>Reports</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6">${li([
@@ -4653,7 +4662,7 @@ const XL = {
 };
 
 /* ---------- render ---------- */
-function render() { if (!S) return; /* beta 1.71: a render asked before the records are read (Google answering early, another window) found S empty: error in vLogin, 17-18/12 */ _SI = null; memoDrop(); if (UI.pf && UI.pf.page !== location.hash.split('?')[0]) UI.pf = null; /* the parts opened on a phone close when the person leaves the page */ if (typeof _QUIET !== 'undefined') _QUIET = null; UI.staleView = false; document.body.classList.toggle('guest', !!GUEST); dropCancelled(); if (typeof applyJoins === 'function' && applyJoins()) save(); if (typeof applyRemovals === 'function' && applyRemovals()) save();
+function render() { if (!S) return; /* beta 1.71: a render asked before the records are read (Google answering early, another window) found S empty: error in vLogin, 17-18/12 */ _SI = null; memoDrop(); if (UI.pf && UI.pf.page !== location.hash.split('?')[0]) UI.pf = null; /* the parts opened on a phone close when the person leaves the page */ if (typeof _QUIET !== 'undefined') _QUIET = null; UI.staleView = false; document.body.classList.toggle('guest', !!GUEST); dropCancelled(); if (typeof applyJoins === 'function' && applyJoins()) save(); if (typeof applyRestores === 'function' && applyRestores()) save(); if (typeof applyRemovals === 'function' && applyRemovals()) save();
   const app = $('#app');
   if (!USER) { app.innerHTML = vLogin(); linkKeep(true); return; }
   if (!UI.trBoot && !GUEST) { UI.trBoot = 1; troubleFlush(false); } /* what the app counted before this opening goes to the records, once (beta 1.38) */
@@ -4697,6 +4706,7 @@ function render() { if (!S) return; /* beta 1.71: a render asked before the reco
       case 'story': body = vStory(r); active = 'reports'; break;
       case 'week': case 'weekend': body = vWeek(r); active = 'more'; break;
       case 'quiet': body = vQuiet(r); active = 'children'; break;
+      case 'bin': body = vBin(r); active = r.q.get('f') !== 'att' ? 'children' : /^sp:/.test(r.q.get('w') || '') ? 'activities' : 'attendance'; break; /* beta 1.90 */
       case 'monthly': body = vMonthly(r); active = 'children'; break;
       case 'review': body = vReview(); active = 'pending'; break;
       case 'paths': body = vPaths(r); active = 'children'; break;
@@ -5600,13 +5610,13 @@ function vLuigiAtt(r) {
   const ph = isPhone(), known = `<details class="card soft more knowncard"${r.q.get('go') === 'knownq' ? ' open' : ''}><summary>Search the name of a new face first</summary>
     <div style="margin-top:10px"><input class="in" id="knownq" data-ctx="luigi" placeholder="Name or nickname" autocomplete="off" aria-label="Name or nickname of the person"><div id="knownbox" style="margin-top:8px"></div></div></details>`;
   if (ph) return `<div class="top attop"><div><h1>Attendance · Luigi</h1>${tab === 'today' ? '' : `<p class="lead">${esc(lead)}</p>`}</div>${attMoreBtn()}</div>
-  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg('Luigi')}<p class="sec" style="margin:0">Month, daily sheet or year</p>${tabs}${when ? `<p class="sec" style="margin:0">${tab === 'today' ? 'Another day' : 'Another month'}</p><div>${when}</div>` : ''}</div></div>
+  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg('Luigi')}<p class="sec" style="margin:0">Month, daily sheet or year</p>${tabs}${when ? `<p class="sec" style="margin:0">${tab === 'today' ? 'Another day' : 'Another month'}</p><div>${when}</div>` : ''}<div>${binLink('Luigi')}</div></div></div>
   ${tab === 'today' ? dayBar(d, 'ld') + filters : week + filters}${tab === 'sum' ? '' : known}${body}`;
   return `<div class="top"><div><h1>Attendance · Luigi</h1>${tab === 'today' ? '' : `<p class="lead">${esc(lead)}</p>`}</div></div>
   ${centreSeg('Luigi')}
   ${tab === 'today' ? dayBar(d, 'ld') + filters : ''}
   ${tabs}
-  ${when ? `<div class="attctl">${when}</div>` : ''}
+  <div class="attctl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${when || ''}${binLink('Luigi')}</div>
   <details class="card soft more knowncard"${r.q.get('go') === 'knownq' ? ' open' : ''}><summary>Search the name of a new face first</summary>
     <div style="margin-top:10px"><input class="in" id="knownq" data-ctx="luigi" placeholder="Name or nickname" autocomplete="off" aria-label="Name or nickname of the person"><div id="knownbox" style="margin-top:8px"></div></div></details>
   ${tab === 'today' ? '' : filters}${body}`;
@@ -6837,7 +6847,7 @@ function filtBtn() { return `<button type="button" class="btn mfbtn" data-mact="
 /* beta 1.78 (the owner, 21/12, after the counsellor: "clear filters for the phone, even what I wrote as a name"): beside Filters, on the phone and on the computer,
    "Clear filters" shows when a filter of the page or a word in its search is on, and takes them all off. The keys are those of the lists of the page
    ([data-filter]) and of the chips of the filters; the searches are the words kept in UI */
-const FSEARCH = { search: 'q', attsearch: 'attq', plsearch: 'plq', ccsearch: 'ccq', sksearch: 'skq', lattsearch: 'lattq', actsearch: 'actq', plansearch: 'planq' };
+const FSEARCH = { search: 'q', attsearch: 'attq', plsearch: 'plq', ccsearch: 'ccq', sksearch: 'skq', lattsearch: 'lattq', actsearch: 'actq', plansearch: 'planq', binsearch: 'binq' };
 const FKEEP = ['c', 'm', 'd', 'w', 'av', 'lt', 'lm', 's', 'p', 'tab', 'v', 'a', 'cl', 'y', 'tm', 'vt'];
 function fclearKeys() {
   const ks = new Set(); document.querySelectorAll('[data-filter]').forEach(x => ks.add(x.dataset.filter)); document.querySelectorAll('.filters [data-fk]').forEach(x => ks.add(x.dataset.fk)); /* beta 1.83: a filter of several values says its key, because p is kept on the other pages */
@@ -7717,7 +7727,7 @@ function vActivities(r) {
   const title = sportsMain() ? 'Attendance' : 'Sports attendance', regs = sportsMain() ? '' : centreSeg('Sports');
   /* beta 1.84 (the owner, 22/12): Add a player, Remove a player and the Excel file. On a phone they are under Change and below the list, so the names stay near the top */
   const xl = `<button type="button" class="btn sm" data-act="actxl"${ph ? ' aria-label="All the attendance in Excel"' : ''}>${dsIcon('excel')}${ph ? 'Excel' : 'All the attendance in Excel'}</button>`;
-  const acts0 = (sport && can ? `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(a)}">Add a player</a><a class="btn sm" href="#/players/out?a=${encodeURIComponent(a)}&from=att">Remove a player</a>` : '') + xl, acts = ph ? `<div class="placts placts--sm">${acts0}</div>` : acts0;
+  const acts0 = (sport && can ? `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(a)}">Add a player</a><a class="btn sm" href="#/players/out?a=${encodeURIComponent(a)}&from=att">Remove a player</a>` : '') + (sport ? binLink('sp:' + a, 'sm') : '') + xl, acts = ph ? `<div class="placts placts--sm">${acts0}</div>` : acts0;
   const head = ph ? `<div class="top attop"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div>${attMoreBtn()}</div>
   <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${regs ? `<p class="sec" style="margin:0">Another register</p>${regs}` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>${actDayInput(d) + viewSeg}${acts}</div></div>${view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>${regs}`;
   const search = `<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a name" value="${esc(UI.actq || '')}">`;
@@ -8907,7 +8917,7 @@ function dropCancelled() {
   for (const k of ['visits', 'sessions', 'moves', 'events']) if ((S[k] || []).some(x => gone.has(x.id))) S[k] = S[k].filter(x => !gone.has(x.id));
 }
 /* every line written by mistake can be cancelled by who wrote it or by a supervisor; a line stays in the history */
-const KEEP_EV = VISIT_EV.concat(CANCEL_EV, ['Referral closed', 'Files joined', 'File removed', 'Weekend programme', 'Week plan', 'Week mark', 'Week closed', 'Week draft dropped']);
+const KEEP_EV = VISIT_EV.concat(CANCEL_EV, ['Referral closed', 'Files joined', 'File removed', 'File restored', 'File erased', 'Weekend programme', 'Week plan', 'Week mark', 'Week closed', 'Week draft dropped']);
 function lastOfType(c, type) { let last = null; S.moves.forEach(m => { if (String(m.childId) === String(c.id) && m.type === type && (!last || (m.date || '') >= (last.date || ''))) last = m; }); return last; }
 function moveCan(m) {
   const c = child(m.childId); if (!c || m.src) return false; const last = lastOfType(c, m.type); if (!last || last.id !== m.id) return false;
@@ -12128,6 +12138,7 @@ const ASK = [
   { k: 'children', t: 'People', q: [
     ['How do I find a person?', ['Tap People.', 'Type the name, the nickname or the ID.', 'Tap the person to open the file.']],
     ['The person is not in the list. What do I do?', ['Search again with the nickname.', 'If the person is new, tap Add a person.']],
+    ['Where are the closed and removed files?', ['Tap People, then Recycle bin. On a phone the button is under the list.', 'Choose the reason, for example Duplicate of another file or Not a person of the project.', 'Tap Reopen for a closed file. A site admin taps Restore for a removed file.']],
     ['Who can see the health notes of a person?', ['The staff of the centre of the person and the staff member who follows the person.', 'The counsellors and the Education office.', 'Everyone else sees that the information is hidden.']] ] },
   { k: 'visits', t: 'Monitoring', q: [
     ['How do I record a home visit?', ['Tap Record a home visit.', 'Choose the person and write what you found.', 'Save. The Education office validates the visits of the Family and School Sections.']],
@@ -12155,7 +12166,7 @@ const ASK = [
   { k: 'sync', t: 'Shared database', q: [
     ['How do I know that my records were sent?', ['Saved at the top of the page means it is kept on this phone.', 'Tap More, then Shared database, to see what is still waiting.', 'With internet the app sends it.']],
     ['The phone was lost. What do I do?', ['Tell the Education office the same day.', 'Do not forward the staff link to anyone.']] ] } ];
-const ASK_ROUTE = { home: 'home', pending: 'home', attendance: 'attendance', outreach: 'attendance', children: 'children', child: 'children', people: 'children', person: 'children', visit: 'visits', visits: 'visits', visitrep: 'visits', school: 'visits', schoolvisit: 'visits', pupil: 'visits', referrals: 'visits', counseling: 'counseling', session: 'counseling', tasks: 'tasks', week: 'week', weekend: 'week', reports: 'reports', story: 'reports', monthly: 'reports', sync: 'sync', more: 'start', help: 'start' };
+const ASK_ROUTE = { home: 'home', pending: 'home', bin: 'children', attendance: 'attendance', outreach: 'attendance', children: 'children', child: 'children', people: 'children', person: 'children', visit: 'visits', visits: 'visits', visitrep: 'visits', school: 'visits', schoolvisit: 'visits', pupil: 'visits', referrals: 'visits', counseling: 'counseling', session: 'counseling', tasks: 'tasks', week: 'week', weekend: 'week', reports: 'reports', story: 'reports', monthly: 'reports', sync: 'sync', more: 'start', help: 'start' };
 function askPage() { const r = route(); return ASK.find(x => x.k === (ASK_ROUTE[r.path] || 'start')) || ASK[0]; }
 function askBtn() { return USER && !GUEST ? `<button type="button" class="btn pri askbtn" data-ask="open" aria-haspopup="dialog"><span class="askq" aria-hidden="true">?</span>Ask</button>` : ''; }
 function askItem(pg, i, open) { const [q, a] = pg.q[i], id = pg.k + ':' + i; return `<div class="askit${open ? ' on' : ''}"><button type="button" class="askqb" data-ask="q" data-id="${id}" aria-expanded="${open ? 'true' : 'false'}"><span>${esc(q)}</span>${dsIcon(open ? 'down' : 'go')}</button>${open ? `<ol class="aska">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>`; }
@@ -12188,6 +12199,7 @@ const ASK_MORE = [
   'File of a person: the buttons on top are Record a visit, Something happened, Refer to a section, Change status or centre, and Edit. The people of the centre of the person, the Family, School and Counselling Sections, the supervisors, the heads and the Education office change a file. The others read it, and they can write Something happened and refer the person.',
   'Something happened: open the file of the person, tap Something happened, choose what it was (for example "Sick, medical attention", "Child protection concern", "Sneaked out" or "Came back"), write it and tap Save in the history. A child protection concern is read by who wrote it, the staff member who follows the person, the head of the centre, the counsellors and the Education office.',
   'Change status or centre, in the file: move to another centre; resident, in transit or non-resident; active or semi-active; reintegrated with the family; close the file. A closed file can be reopened from the same page.',
+  'Recycle bin: People has the button Recycle bin (on a phone under the list), and each register has it too (on a phone behind Change). It lists the files closed, the files joined to another file because the person had two, the files removed by a site admin and, for skills training, the computer class and the sports, who was taken off the list. Search a name, choose Where and Reason. Reopen opens a closed file again, Put back on the list puts the person back on a register or a sport, Restore brings back a removed file with its records and is only for a site admin. A file under Removed before this page cannot be restored.',
   'Photo of a person: open the file, tap Edit, choose or take the photo, then save.',
   'Documents: the file of a person keeps them in the part Documents (for example the birth certificate). There you add one with Add the document, or open one that is there. The app does not make certificates. To print, open the document and use the print of the phone or computer.',
   'Refer a person: open the file and tap Refer to a section, or tap More, People and sections, Referrals, then Refer a person. Choose the section and why, then tap Refer. The section finds it in its To do.',
@@ -12202,7 +12214,7 @@ const ASK_MORE = [
   'Skills training and computer class: each has its own register, students and report, under More for its teacher.',
   'Form that does not save: the fields that are missing or wrong are marked and listed over the button. Tap a line of the list to go to the field. A text half written stays on the device.',
   'Records on the device: "Saved" means kept on this device, "Sending" or "Offline" that something still has to be sent. Do not clear the data of the browser while something is waiting.',
-  'The app cannot: call, send messages to families, make payments, print by itself, or delete a file. A site admin can remove a file made by mistake: ask the Education office.' ];
+  'The app cannot: call, send messages to families, make payments or print by itself. Only a site admin removes a file: ask the Education office. The file goes to the recycle bin.' ];
 let _ASKV = null;
 function askHelp() { const d = document.createElement('div'); d.innerHTML = vHelp().replace(/<\/(p|li|h\d|div|summary|td|a)>/g, '$&\n');
   return ASK.map(pg => 'PAGE ' + pg.t + '\n' + pg.q.map(x => x[0] + '\n' + x[1].map(y => '- ' + y).join('\n')).join('\n')).join('\n\n') + '\n\nHOW IT WORKS\n' + d.textContent.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() + '\n\nMORE ABOUT THE APP\n' + ASK_MORE.map(x => '- ' + x).join('\n'); }
@@ -12211,6 +12223,7 @@ function askClean(text) {
   if (!_ASKV) _ASKV = new Set((ASK_WORDS.join(' ') + ' ' + askHelp()).toLowerCase().match(/[a-z]{2,}/g));
   const N = new Set(), put = x => (String(x || '').toLowerCase().match(/[\p{L}]{2,}/gu) || []).forEach(w => N.add(w));
   for (const c of S.children) { put(c.name); put(c.surname); put(c.nickname); } for (const s of S.staff) put(s.name);
+  for (const e of S.events) { if (e.type === 'Files joined') put(e.name); else if (e.type === 'File removed' && e.pack) { put(e.pack.child.name); put(e.pack.child.surname); put(e.pack.child.nickname); } } /* beta 1.90: the names in the recycle bin */
   let first = true;
   return String(text || '').replace(/\S+@\S+/g, '[address]').replace(/\+?\d[\d ]{2,}\d|\d{4,}/g, m => /^(19|20)\d\d$/.test(m) ? m : '[number]')
     .replace(/\[(?:address|number)\]|[\p{L}][\p{L}'\u2019-]*|[.?!]/gu, m => {
@@ -12423,7 +12436,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-jact]'); if (!b || b.dataset.jact !== 'join' || !joinCan()) return; e.preventDefault();
   const keep = rawChild(b.dataset.keep), drop = rawChild(b.dataset.drop); if (!keep || !drop || keep === drop) return;
   askBox({ title: 'Join the two files?', body: 'File ' + keep.id + ' (' + fullName(keep) + ', ' + SECTIONS[keep.section].label + ') stays.\nFile ' + drop.id + ' (' + fullName(drop) + ', ' + SECTIONS[drop.section].label + ') goes into it and is not a file any more.\nThis cannot be undone.', ok: 'Join the files', keep: 'Not now' }).then(v => { if (v == null) return;
-    S.events.push({ id: uid('e'), childId: String(keep.id), type: 'Files joined', keep: String(keep.id), drop: String(drop.id), date: today(), ts: Date.now(), note: 'File ' + drop.id + ' (' + SECTIONS[drop.section].label + (drop.residence ? ', ' + drop.residence : '') + ') joined to this file', by: USER.id });
+    S.events.push({ id: uid('e'), childId: String(keep.id), type: 'Files joined', keep: String(keep.id), drop: String(drop.id), name: listName(drop), date: today(), ts: Date.now(), note: 'File ' + drop.id + ' (' + SECTIONS[drop.section].label + (drop.residence ? ', ' + drop.residence : '') + ') joined to this file', by: USER.id });
     JOIN_DIRTY = true; applyJoins(); save(); toast('The two files are one file now', 'ok'); go('#/child/' + keep.id); });
 });
 
@@ -12462,10 +12475,10 @@ XL.quiet = function () { const q = route().q, c = q.get('c') || '', res = q.has(
 
 /* ---------- A file made by mistake or for practice (beta 1.48, the owner, 10/12: "delete the practice files made today") ----------
    As for a join, a file cannot be taken out on one device: the removal is an event ("File removed", drop, uid) and every device
-   takes the file and its lines out when it draws a page. The event keeps the uid of the file: a file that gets the same ID later is another file and stays.
+   takes the file and its lines out when it draws a page. The event keeps the uid of the file: a file that gets the same ID later is another file and stays. Since beta 1.90 it also carries the file, for the recycle bin (bin.js).
    Registers, sheets and group activities stay: only the removed child leaves their lists. A site admin removes; a device with an older version keeps the file until it is updated. */
 var RM_DIRTY = true;
-function rmEvents() { return (S.events || []).filter(e => e.type === 'File removed' && e.drop); }
+function rmEvents() { const L = (S.events || []).filter(e => e.type === 'File removed' && e.drop); if (!L.length) return L; const back = new Set(S.events.filter(e => e.type === 'File restored').map(e => e.ref)); return back.size ? L.filter(e => !back.has(e.id)) : L; } /* beta 1.90: a removal that was restored from the bin does not count any more */
 function rmIds() { return rmEvents().map(e => String(e.drop)); }
 function rmGone(id, uid) { id = String(id); return typeof S === 'object' && !!S && rmEvents().some(e => String(e.drop) === id && (!e.uid || !uid || e.uid === uid)); }
 function rmCan() { return !!USER && !GUEST && isSite(); }
@@ -12486,21 +12499,136 @@ function applyRemovals() {
   if ((did || RM_DIRTY) && gone.size) rmSweep(gone);
   RM_DIRTY = false; return did;
 }
+/* beta 1.90 (the owner, 23/12): the file goes to the recycle bin (bin.js) with everything written in it, and the reason is asked */
 function rmBox(c) {
-  return `<section class="card stform"><p>The file and everything written in it leave every phone and computer. This cannot be undone.</p>
+  return `<form class="card stform" data-form="fileremove"><input type="hidden" name="id" value="${esc(c.id)}"><p>The file leaves the lists, the registers and the reports on every phone and computer. It goes to the recycle bin with everything written in it, and a site admin can restore it.</p>
+    <div class="fs two" style="margin-top:12px">${field('Reason', 'why', '', 'select', { req: true, options: opt(RM_REASONS, '', 'Choose') })}${field('Note', 'note', '', 'text', { attrs: ' maxlength="200"' })}</div>
+    <p class="sub" style="margin:12px 0 8px">If this person has two files, join them. The records of both stay.</p><a class="btn sm" href="#/child/${esc(c.id)}/join">Join the two files</a>
     <table class="cyp-table" style="margin-top:12px;max-width:520px"><tbody>${joinFacts(c).map(([l, v]) => `<tr><td>${l}</td><td><b>${esc(String(v))}</b></td></tr>`).join('')}</tbody></table>
-    <button type="button" class="btn danger" style="margin-top:14px" data-jact="remove" data-id="${esc(c.id)}">Remove the file</button></section>`;
+    <button class="btn danger" style="margin-top:14px">Remove the file</button></form>`;
 }
+FORMS.fileremove = function (o) {
+  if (!rmCan()) return toast('Not allowed', 'no'); const c = rawChild(o.id); if (!c) return; if (!RM_REASONS.includes(o.why)) return toast('Choose the reason', 'no');
+  return askBox({ title: 'Remove the file of ' + fullName(c) + '?', body: 'It goes to the recycle bin.', ok: 'Remove the file', keep: 'Keep the file' }).then(v => { if (v == null) { _LASTSUB = { sig: '', at: 0 }; return; }
+    S.events.push({ id: uid('e'), childId: '', type: 'File removed', drop: String(c.id), uid: c.uid || '', why: o.why, note: String(o.note || '').trim().slice(0, 200), pack: binPack(c), date: today(), ts: Date.now(), by: USER.id });
+    RM_DIRTY = true; applyRemovals(); save(); toast('File removed. It is in the recycle bin', 'ok'); go('#/children'); });
+};
+
+/* ---------- Recycle bin (beta 1.90, the owner, 23/12: "a recycle bin in People and Attendance where you find the closed and removed files;
+   filter by the reason, those taken off because they were duplicates, those taken off as people outside the project") ----------
+   One page, #/bin, opened from People and from every register. It lists the files closed, the files joined to another file, the files removed,
+   and, for a register of its own and for a sport, who was taken off the list. "Where" and "Reason" are the two filters.
+   A file removed was gone from every device with nothing left to bring back. Since this version the event "File removed" carries the file and all its
+   lines (pack), so the bin needs no other store: every device has the event, a new device gets it with the shared database, an older version keeps it as it is.
+   Restore is the event "File restored" (ref: the removal) and each device puts the lines back once (S.meta.unbin). "Delete for good" is the event
+   "File erased" (ref): every device takes the pack out of the removal. A file removed before this version has no pack: only its ID and the day are known. */
+const BIN_DUP = 'Duplicate of another file', BIN_OUT = 'Not a person of the project';
+const RM_REASONS = [BIN_DUP, BIN_OUT, 'Made by mistake', 'Made for practice', 'Other'];
+const BIN_NONE = 'Reason not written';
+function binCopy(x) { return JSON.parse(JSON.stringify(x)); }
+
+/* everything written about a file, as it is now */
+function binPack(c) {
+  const id = String(c.id), mine = x => x.childId != null && x.childId !== '' && String(x.childId) === id, has = x => Array.isArray(x.children) && x.children.map(String).includes(id), alone = x => Object.assign({}, x, { children: [id] });
+  const P = { child: c, visits: (S.visits || []).filter(mine), moves: (S.moves || []).filter(mine), plans: (S.plans || []).filter(mine), events: S.events.filter(x => x.type !== 'File removed' && mine(x)),
+    groups: S.events.filter(x => !mine(x) && has(x)).map(x => x.id), sessions: (S.sessions || []).filter(has).map(alone), outreach: (S.outreach || []).filter(has).map(alone), att: {}, photo: photos()[id] || '' };
+  for (const d of Object.keys(S.attendance || {})) for (const [k, v] of Object.entries(S.attendance[d] || {})) if (k === id || k.startsWith(id + '@')) (P.att[d] = P.att[d] || {})[k] = v;
+  return binCopy(P);
+}
+/* the lines of a pack that are not here go back in their place. They are in the event already, so the device does not send them again */
+function binUnpack(e) {
+  const P = binCopy(e.pack), id = String(e.drop), base = (S.meta.sync || {}).base;
+  if (!rawChild(id)) { S.children.push(P.child); if (_SNAP) _SNAP[id] = childSig(P.child); }
+  for (const k of ['visits', 'moves', 'plans', 'events', 'sessions', 'outreach']) { const at = new Map((S[k] = S[k] || []).map(x => [x.id, x]));
+    for (const x of P[k] || []) { const old = at.get(x.id); if (!old) S[k].push(x); else if (x.children && !(old.children || []).map(String).includes(id)) old.children = (old.children || []).concat(id); }
+    if (base && base[k]) base[k] = uniq(base[k].concat((P[k] || []).map(x => x.id))); }
+  const gr = new Set(P.groups || []); for (const x of S.events) if (gr.has(x.id) && !(x.children || []).map(String).includes(id)) x.children = (x.children || []).concat(id);
+  for (const [d, day] of Object.entries(P.att || {})) { const now = S.attendance[d] = S.attendance[d] || {}; for (const [k, v] of Object.entries(day)) if (now[k] == null) now[k] = v; }
+  if (P.photo && !photos()[id]) photos()[id] = P.photo;
+}
+/* called with the removals, each time a page is drawn */
+function applyRestores() {
+  const back = S.events.filter(e => (e.type === 'File restored' || e.type === 'File erased') && e.ref); if (!back.length) return false;
+  const by = new Map(S.events.filter(e => e.type === 'File removed').map(e => [e.id, e])), done = S.meta.unbin = S.meta.unbin || {}; let did = false;
+  for (const e of back) { const rm = by.get(e.ref); if (!rm) continue;
+    if (e.type === 'File erased') { if (rm.pack) { delete rm.pack; delete rm.note; did = true; } continue; }
+    if (done[e.id]) continue; done[e.id] = 1; did = true;
+    if (rm.pack && !rmGone(rm.drop, rm.uid) && !joinGone(rm.drop)) binUnpack(rm); }
+  return did;
+}
+
+/* ---------- the list ---------- */
+const BIN_CENTRES = [['Luigi', 'Luigi'], ['Minsundu', 'Minsundu'], ['Nkwazi', 'Nkwazi Centre'], ['Others', 'Others']];
+function binWheres() { return BIN_CENTRES.map(([v, l]) => ({ v, l })).concat(Object.keys(OWN_REGS).map(k => ({ v: k, l: 'Register: ' + OWN_REGS[k].label })), sportsList().map(a => ({ v: 'sp:' + a, l: 'Sport: ' + a }))); }
+/* the bin a register opens: a register held inside a centre (community school, literacy) opens the bin of the centre */
+function binOfReg(k) { return ownReg(k) ? k : CENTRE_OF_REG[k] || k; }
+function binLink(w, cls) { return GUEST ? '' : `<a class="btn${cls ? ' ' + cls : ''}" data-binlink href="#/bin${w ? '?w=' + encodeURIComponent(w) + '&f=att' : ''}">Recycle bin</a>`; }
+function binClosed(c) { const m = lastOfType(c, 'closed') || {}; return { kind: 'closed', id: String(c.id), c, name: listName(c), sec: c.section, why: reasonLabel(c.closeReason) || BIN_NONE, note: m.note || '', date: c.closeDate || '', ts: m.ts || 0, by: m.by ? byText(m) : '' }; }
+/* the words of a coach are his own: in the filter they are one line, on the row they are read whole */
+function binRegWhy(why) { return !why ? BIN_NONE : /^After a follow up/.test(why) ? 'After a follow up' : /^(Taken off the list|Absent \d+ \w+)$/.test(why) ? why : 'Written by the coach'; }
+function binRows(w) {
+  const out = [], sp = /^sp:/.test(w) ? w.slice(3) : '', own = ownReg(w) ? w : '', reg = !!(sp || own), inC = sec => !w || ((SECTIONS[sec] || {}).centre || sec) === w;
+  const wasOn = c => sp ? actOf(c).includes(sp) : regHas(own, c);
+  for (const c of S.children) if (c.status === 'Closed' && (reg ? wasOn(c) : inC(c.section))) out.push(binClosed(c));
+  for (const e of rmEvents()) { if (!e.pack) continue; const c = e.pack.child; if (reg ? !(sp ? actOf(c).includes(sp) : (e.pack.events || []).some(x => x.type === 'Register list' && x.reg === own && x.on)) : !inC(c.section)) continue;
+    out.push({ kind: 'removed', id: String(e.drop), c, rm: e, name: listName(c), sec: c.section, why: e.why || BIN_NONE, note: e.note || '', date: e.date || '', ts: e.ts || 0, by: byText(e) }); }
+  if (!reg) for (const e of joinEvents()) { const k = child(e.keep); if (!k || !inC(k.section)) continue; out.push({ kind: 'joined', id: String(e.drop), c: k, name: e.name || listName(k), sec: k.section, why: BIN_DUP, note: '', date: e.date || '', ts: e.ts || 0, by: byText(e) }); }
+  if (sp) for (const c of S.children) { const e = plLeft(c, sp); if (e) out.push({ kind: 'off', id: String(c.id), c, name: listName(c), sec: c.section, why: binRegWhy(e.why), note: /^(Taken off|Absent \d)/.test(e.why || '') ? '' : e.why || '', date: e.date || '', ts: e.ts || 0, by: byText(e) }); }
+  if (own) { const last = {}; for (const e of S.events) if (e.reg === own && (e.type === 'Register list' || e.type === 'Register student')) { const id = String(e.childId || e.sid); if (!last[id] || (e.ts || 0) >= (last[id].ts || 0)) last[id] = e; }
+    for (const [id, e] of Object.entries(last)) { if (e.on) continue; const c = e.sid ? { id, name: e.name, surname: e.surname, ext: own } : child(id); if (!c) continue; out.push({ kind: 'off', id, c, ext: !!e.sid && e, name: listName(c), sec: c.section || '', why: binRegWhy(e.why), note: '', date: e.date || '', ts: e.ts || 0, by: byText(e) }); } }
+  return out.sort((x, y) => (y.date || '').localeCompare(x.date || '') || y.ts - x.ts || x.name.localeCompare(y.name));
+}
+const BIN_KIND = { closed: 'File closed', joined: 'Joined to another file', removed: 'File removed', off: 'Off the list' };
+function binCount(P) { const n = Object.values(P.att || {}).reduce((s, d) => s + Object.keys(d).length, 0), v = (P.visits || []).length; return [v ? v + (v === 1 ? ' visit' : ' visits') : '', n ? n + (n === 1 ? ' attendance mark' : ' attendance marks') : ''].filter(Boolean).join(', '); }
+function binPut(w) { return ownReg(w) ? regLead(w) : /^sp:/.test(w) && actOpen(w.slice(3)); }
+function binRow(x, w) {
+  const c = x.c, id = esc(x.id), open = x.kind === 'closed' || (x.kind === 'off' && !x.ext), ph = x.kind === 'removed' && x.rm.pack.photo;
+  const btn = x.kind === 'removed' ? (rmCan() ? `<button type="button" class="btn sm" data-bin="restore" data-id="${esc(x.rm.id)}">Restore</button><button type="button" class="btn sm" data-bin="erase" data-id="${esc(x.rm.id)}">Delete for good</button>` : '')
+    : x.kind === 'joined' ? `<a class="btn sm" href="#/child/${esc(c.id)}">Open the file that stayed</a>`
+    : x.kind === 'closed' || c.status === 'Closed' ? (kidMine(c) || rmCan() ? `<a class="btn sm" href="#/child/${id}/status">Reopen</a>` : '')
+    : binPut(w) ? `<button type="button" class="btn sm" data-bin="back" data-id="${id}" data-w="${esc(w)}">Put back on the list</button>` : '';
+  const sub = [x.kind === 'joined' ? 'ID ' + x.id + ', now in ' + kidId(c) : x.ext ? 'No file in People' : 'ID ' + kidId(c), (SECTIONS[x.sec] || {}).label || '', x.kind === 'removed' ? binCount(x.rm.pack) : ''].filter(Boolean).join(' · ');
+  return `<div class="binrow" data-kind="${x.kind}"><span class="binrow__av">${ph ? `<span class="cyp-avatar" aria-hidden="true"><img class="cph" src="${esc(ph)}" alt=""></span>` : dsAvatar(x.kind === 'joined' ? { id: x.id, name: x.name.split(', ')[1] || '', surname: x.name.split(', ')[0] } : c)}</span>
+    <div class="binrow__w"><b>${open ? `<a class="cname" href="#/child/${id}">${esc(x.name)}</a>` : esc(x.name)}</b><span class="sub">${esc(sub)}</span>
+      <span class="binrow__why">${esc(x.why)}</span>${x.note ? `<span class="binrow__note">${esc(x.note)}</span>` : ''}<span class="sub">${esc([BIN_KIND[x.kind], x.date ? fmtDate(x.date) : 'date not written', x.by ? 'by ' + x.by : ''].filter(Boolean).join(' · '))}</span></div>${btn ? `<div class="binrow__b">${btn}</div>` : ''}</div>`;
+}
+function binSel(r) { const q = r.q, w = binWheres().some(x => x.v === q.get('w')) ? q.get('w') : '', all = binRows(w), n = {}; for (const x of all) n[x.why] = (n[x.why] || 0) + 1;
+  const why = n[q.get('bw')] ? q.get('bw') : '', term = (UI.binq || '').trim(); return { w, all, n, why, list: all.filter(x => (!why || x.why === why) && (!term || wordsIn([x.id, x.c.name, x.c.surname, x.c.nickname, x.name].join(' '), term))) }; }
+function binList(r) {
+  const { w, all, list } = binSel(r), lim = r.q.get('call') === '1' ? list.length : 40;
+  if (!list.length) return `<p class="empty">${all.length ? 'No person matches.' : 'Nothing here.'}</p>`;
+  return `<p class="sub binn">${list.length === all.length ? all.length : list.length + ' of ' + all.length} ${all.length === 1 ? 'person' : 'people'}, the newest first</p>${list.slice(0, lim).map(x => binRow(x, w)).join('')}${list.length > lim ? `<p style="margin:12px 0 0"><a class="btn" href="#" data-q="call=1">Show all ${list.length}</a></p>` : ''}`;
+}
+function vBin(r) {
+  if (GUEST) return `<div class="top"><div><h1>Recycle bin</h1><p class="lead">Not available in the guest view.</p></div></div>`;
+  const { w, n, why } = binSel(r), att = r.q.get('f') === 'att', sp = /^sp:/.test(w), from = !att ? '#/children' : sp ? '#/activities?a=' + encodeURIComponent(w.slice(3)) : '#/attendance' + (w && w !== 'Others' ? '?c=' + w : '');
+  const old = w ? [] : rmEvents().filter(e => !e.pack && !S.events.some(x => x.type === 'File erased' && x.ref === e.id));
+  return `<div class="top"><div><h1>Recycle bin</h1><p class="lead">${sp || ownReg(w) ? 'People taken off this list, and people of this list whose file is closed.' : 'Files closed, joined to another file or removed.'}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn hidem" data-act="xl" data-k="bin">Export in Excel</button><a class="btn pgb" href="${from}">Back</a></div></div>
+  <div class="card binfil"><label class="f binfil__q"><span>Search</span><input class="in" id="binsearch" type="search" autocomplete="off" placeholder="Name, nickname or ID" value="${esc(UI.binq || '')}"></label>
+    <label class="f"><span>Where</span><select class="in" data-filter="w">${opt(binWheres(), w, 'All files')}</select></label>
+    <label class="f"><span>Reason</span><select class="in" data-filter="bw">${opt(Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(k => ({ v: k, l: k + ' · ' + n[k] })), why, 'All reasons')}</select></label></div>
+  <section class="card" id="binlist">${binList(r)}</section>
+  ${old.length ? fold('binold', 'Removed before this page', `<p class="sub" style="margin:0 0 8px">${old.length === 1 ? 'This file was' : 'These files were'} deleted with all the records and cannot be restored here.</p>${old.sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(e => `<div class="row"><span>ID ${esc(e.drop)}</span><span>${esc(fmtDate(e.date))} · by ${esc(byText(e))}</span></div>`).join('')}`, old.length + (old.length === 1 ? ' file' : ' files')) : ''}`;
+}
+document.addEventListener('input', e => { if (!e.target || e.target.id !== 'binsearch') return; UI.binq = e.target.value; const t = document.getElementById('binlist'); if (t) t.innerHTML = binList(route()); });
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-jact="remove"]'); if (!b) return; e.preventDefault(); if (!rmCan()) return toast('Not allowed', 'no');
-  const c = rawChild(b.dataset.id); if (!c) return;
-  askBox({ title: 'Remove the file of ' + fullName(c) + '?', body: 'This cannot be undone.', ok: 'Remove the file', keep: 'Keep the file' }).then(v => { if (v == null) return;
-    const docs = (c.docs || []).map(d => d.id).filter(Boolean);
-    S.events.push({ id: uid('e'), childId: '', type: 'File removed', drop: String(c.id), uid: c.uid || '', date: today(), ts: Date.now(), by: USER.id });
-    RM_DIRTY = true; applyRemovals(); save();
-    for (const id of docs) { filesOutSet(filesOut().filter(x => x !== id)); fileLocalDel(id); if (syncOn() && navigator.onLine) syncPost({ action: 'file_del', id }).catch(() => {}); }
-    toast('File removed', 'ok'); go('#/children'); });
+  const b = e.target.closest && e.target.closest('[data-bin]'); if (!b || !USER || GUEST) return; e.preventDefault(); const act = b.dataset.bin;
+  if (act === 'back') { const w = b.dataset.w, id = b.dataset.id; if (!binPut(w)) return toast('Only who keeps this list changes it', 'no');
+    if (ownReg(w)) { const x = S.events.filter(v => v.type === 'Register student' && v.reg === w && String(v.sid) === id).sort((m, n) => (m.ts || 0) - (n.ts || 0)).pop();
+      if (x) S.events.push(Object.assign({}, x, { id: uid('e'), on: true, why: '', date: today(), ts: Date.now(), by: USER.id })); else regPut(w, id, true, ''); save(); toast((x ? x.name + ' ' + x.surname : fullName(child(id))) + ' is back on the list', 'ok'); return render(); }
+    const c = child(id); if (!c) return; actEnrolSet(c, w.slice(3), true); save(); toast(fullName(c) + ' is back on the list', 'ok'); return render(); }
+  if (!rmCan()) return toast('Only a site admin does this', 'no');
+  const rm = rmEvents().find(x => x.id === b.dataset.id); if (!rm || !rm.pack) return; const c = rm.pack.child, n = binCount(rm.pack);
+  if (act === 'restore') { if (rawChild(rm.drop)) return toast('Another file has the ID ' + rm.drop + ' now', 'no');
+    return void askBox({ title: 'Restore the file of ' + fullName(c) + '?', body: 'The file goes back to ' + ((SECTIONS[c.section] || {}).label || 'People') + (n ? ' with ' + n.replace(', ', ' and ') : '') + '.', ok: 'Restore the file', okCls: 'pri', keep: 'Not now' }).then(v => { if (v == null) return;
+      S.events.push({ id: uid('e'), childId: '', type: 'File restored', ref: rm.id, drop: String(rm.drop), date: today(), ts: Date.now(), by: USER.id }); applyRestores(); save(); toast('File restored', 'ok'); go('#/child/' + rm.drop); }); }
+  if (act === 'erase') return void askBox({ title: 'Delete the file of ' + fullName(c) + ' for good?', body: 'The file, its documents and everything written in it are deleted for everyone. This cannot be undone.', ok: 'Delete for good', keep: 'Keep in the bin' }).then(v => { if (v == null) return;
+    const files = (c.docs || []).map(d => d.id).concat((rm.pack.visits || []).map(x => x.photo)).filter(Boolean);
+    S.events.push({ id: uid('e'), childId: '', type: 'File erased', ref: rm.id, drop: String(rm.drop), date: today(), ts: Date.now(), by: USER.id }); applyRestores(); save();
+    for (const id of files) { filesOutSet(filesOut().filter(x => x !== id)); fileLocalDel(id); if (syncOn() && navigator.onLine) syncPost({ action: 'file_del', id }).catch(() => {}); }
+    toast('File deleted for good', 'ok'); render(); });
 });
+XL.bin = function () { const { list } = binSel(route()); downloadXlsx('recycle-bin-' + today(), [{ name: 'Recycle bin', filter: true, rows: [['ID', 'Name', 'Phase', 'What', 'Reason', 'Note', 'Date', 'By']].concat(list.map(x => [x.id, x.name, (SECTIONS[x.sec] || {}).label || '', BIN_KIND[x.kind], x.why, x.note, x.date, x.by])) }]); };
 /* icons of the sections and of the tools, classes of the places: from the CYP design system (generated by mkds.py) */
 const SEC_ICON = {"Education office": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/> <path d=\"M22 10v6\"/> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "Family Section": "<path d=\"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <polyline points=\"9 22 9 12 15 12 15 22\"/>", "School Section": "<path d=\"M14 22v-4a2 2 0 1 0-4 0v4\"/> <path d=\"m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2\"/> <path d=\"M18 5v17\"/> <path d=\"m4 6 8-4 8 4\"/> <path d=\"M6 5v17\"/> <circle cx=\"12\" cy=\"9\" r=\"2\"/>", "UCC Children Section": "<path d=\"M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z\"/>", "Youth": "<path d=\"M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z\"/> <path d=\"M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2\"/> <path d=\"M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5\"/> <path d=\"M8 10h8\"/> <path d=\"M8 18h8\"/>", "Literacy class": "<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/> <path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>", "Counselling": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/> <path d=\"M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7.2-3.7\"/>", "Sports": "<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/> <path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/> <path d=\"M4 22h16\"/> <path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/> <path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/> <path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>", "VET training": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>", "Canteen": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/> <path d=\"M7 2v20\"/> <path d=\"M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>", "Disability programme": "<path d=\"M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/> <path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\"/> <path d=\"m2 15 6 6\"/> <path d=\"M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z\"/>", "Social enterprises": "<path d=\"M7 20h10\"/> <path d=\"M10 20c5.5-2.5.8-6.4 3-10\"/> <path d=\"M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z\"/> <path d=\"M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z\"/>", "Administration": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/> <rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "Human Resources": "<path d=\"M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2\"/> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/> <circle cx=\"12\" cy=\"10\" r=\"2\"/> <line x1=\"8\" x2=\"8\" y1=\"2\" y2=\"4\"/> <line x1=\"16\" x2=\"16\" y1=\"2\" y2=\"4\"/>", "Security guards": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "Transport": "<path d=\"M8 6v6\"/> <path d=\"M15 6v6\"/> <path d=\"M2 12h19.6\"/> <path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/> <circle cx=\"7\" cy=\"18\" r=\"2\"/> <path d=\"M9 18h5\"/> <circle cx=\"16\" cy=\"18\" r=\"2\"/>", "Mechanics workshop": "<path d=\"M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z\"/> <path d=\"M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z\"/> <path d=\"M12 2v2\"/> <path d=\"M12 22v-2\"/> <path d=\"m17 20.66-1-1.73\"/> <path d=\"M11 10.27 7 3.34\"/> <path d=\"m20.66 17-1.73-1\"/> <path d=\"m3.34 7 1.73 1\"/> <path d=\"M14 12h8\"/> <path d=\"M2 12h2\"/> <path d=\"m20.66 7-1.73 1\"/> <path d=\"m3.34 17 1.73-1\"/> <path d=\"m17 3.34-1 1.73\"/> <path d=\"m11 13.73-4 6.93\"/>", "Maintenance": "<path d=\"m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9\"/> <path d=\"m18 15 4-4\"/> <path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\"/>"};
 const DS_ICON = {"check": "<path d=\"M20 6 9 17l-5-5\"/>", "alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/> <path d=\"M12 9v4\"/> <path d=\"M12 17h.01\"/>", "down": "<path d=\"m6 9 6 6 6-6\"/>", "left": "<path d=\"m15 18-6-6 6-6\"/>", "right": "<path d=\"m9 18 6-6-6-6\"/>", "x": "<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>", "pin": "<path d=\"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\"/> <circle cx=\"19\" cy=\"12\" r=\"1\"/> <circle cx=\"5\" cy=\"12\" r=\"1\"/>", "comment": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "signout": "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/> <polyline points=\"16 17 21 12 16 7\"/> <line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/>", "print": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/> <path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/> <rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>", "excel": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/> <polyline points=\"7 10 12 15 17 10\"/> <line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <polyline points=\"12 6 12 12 16 14\"/>", "go": "<path d=\"m9 18 6-6-6-6\"/>", "arrow": "<path d=\"M5 12h14\"/> <path d=\"m12 5 7 7-7 7\"/>"};
@@ -14766,7 +14894,7 @@ function mergeIncoming(inc, opt) {
   for (const [u, fid] of Object.entries(asg)) { const mine = byUid[u]; if (mine && String(mine.id) !== String(fid)) { const other = child(fid); if (other && other !== mine) moveAway(fid); renameChild(mine.id, fid); } }
   for (const ic of inc.children || []) {
     if (typeof joinGone === 'function' && joinGone(ic.id) && !rawChild(ic.id)) continue; /* this file was joined into another one */
-    if (typeof rmGone === 'function' && rmGone(ic.id, ic.uid)) continue; /* this file was removed */
+    if (typeof rmGone === 'function' && rmGone(ic.id, ic.uid) && !(inc.events || []).some(e => e.type === 'File restored' && String(e.drop) === String(ic.id))) continue; /* this file was removed; beta 1.90: unless these changes also restore it */
     let target = ic.uid && asg[ic.uid] ? String(asg[ic.uid]) : String(ic.id);
     let mine = ic.uid ? byUid[ic.uid] : null;
     if (!mine) { const same = child(target);
