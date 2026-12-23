@@ -2804,18 +2804,19 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.90';
+const VERSION = 'beta 1.91';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
   UCC:    { phase: 2, centre: 'Minsundu', label: 'Minsundu · UCC',            color: '#ECC000', ink: '#14213D' },
   Nkwazi: { phase: 3, centre: 'Nkwazi',   label: 'Nkwazi Centre',              color: '#319536', ink: '#14213D' },
   Youth:  { phase: 4, centre: 'Minsundu', label: 'Minsundu · Youth',          color: '#ECC000', ink: '#14213D' },
-  Others: { phase: 5, centre: 'Others',   label: 'Others',                     color: '#73726E', ink: '#14213D' }
+  Others: { phase: 5, centre: 'Externals', label: 'Externals',                 color: '#73726E', ink: '#14213D' }
 };
 /* beta 1.82 (the owner, 22/12: "put a fifth phase, Others", for who comes from outside the centres only for sport). SECTION_KEYS are the four phases of the
    project, the ones the totals and the reports of the centres count; PHASE_KEYS are the ones a file can have. A person of Others has a file in People and counts
-   in Sports; the totals of the project leave the person out until the person moves to one of the four phases (`inProject`) */
+   in Sports; the totals of the project leave the person out until the person moves to one of the four phases (`inProject`).
+   beta 1.91 (the owner, 23/12: "another list, externals, with those of the sports who are non-residents"): the phase is called Externals everywhere; its key in the records stays 'Others' */
 const SECTION_KEYS = ['Luigi', 'UCC', 'Nkwazi', 'Youth'], PHASE_KEYS = SECTION_KEYS.concat('Others');
 function inProject(c) { return !!c && c.section !== 'Others'; }
 const FAMILY_SECTIONS = ['UCC', 'Youth', 'Nkwazi'];
@@ -2867,7 +2868,7 @@ function levN(a, b, k) { if (Math.abs(a.length - b.length) > k) return false; le
   for (let i = 1; i <= a.length; i++) { const c = [i]; let lo = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); lo = Math.min(lo, c[j]); } if (lo > k) return false; p = c; } return p[b.length] <= k; }
 function wordNear(words, w) { const t = soundKey(w); if (t.length < 4) return false; const k = t.length >= 9 ? 2 : 1;
   return words.some(x => { const y = soundKey(x); return y === t || (t.length >= 6 && y[0] === t[0] && levN(y, t, k)); }); }
-function wordsHit(hay, term) { const h = String(hay || '').toLowerCase(), ws = String(term || '').toLowerCase().split(/[\s,]+/).filter(Boolean).map(w => w.replace(/^(mu|my|n|l|o)-?(\d+)$/, '$2')); /* beta 1.80: MU-5084 finds 5084 */ if (ws.every(w => h.includes(w))) return 2;
+function wordsHit(hay, term) { const h = String(hay || '').toLowerCase(), ws = String(term || '').toLowerCase().split(/[\s,]+/).filter(Boolean).map(w => w.replace(/^(mu|my|n|l|o|e)-?(\d+)$/, '$2')); /* beta 1.80: MU-5084 finds 5084 */ if (ws.every(w => h.includes(w))) return 2;
   const words = h.split(/[^a-z]+/).filter(Boolean); return ws.every(w => h.includes(w) || (/^[a-z'-]+$/.test(w) && wordNear(words, w))) ? 1 : 0; }
 function fmtDate(s) { if (!s) return ''; const d = new Date(s + 'T00:00:00'); if (isNaN(d)) return s; return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 function fmtMonth(m) { const d = new Date(m + '-01T00:00:00'); return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
@@ -3747,7 +3748,7 @@ function vHome(r) {
   const tot = per.reduce((x, y) => x + y, 0);
   const followList = S.children.filter(c => c.status === 'Follow-up' && inProject(c) && f(c));
   const follow = followList.length;
-  const closed = movesIn('closed', a, b).length;
+  const closed = movesIn('closed', a, b, x => { const c = child(x.childId); return !c || inProject(c); }).length;
   const vs = S.visits.filter(v => inRange(v.date, a, b) && visitTeam(v) === 'Family' && visitCounts(v));
   const lvs = S.visits.filter(v => inRange(v.date, a, b) && visitTeam(v) === 'Luigi' && visitCounts(v));
   const sv = S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit' && visitCounts(v));
@@ -3784,7 +3785,7 @@ function vHome(r) {
     <div class="bar" style="height:16px;margin:16px 0 12px">${SECTION_KEYS.map((k, i) => `<div style="width:${pct(per[i], tot)}%;background:${SECTIONS[k].color}" title="${esc(SECTIONS[k].label)}: ${per[i]}"></div>`).join('')}</div>
     <div class="grid g6">
       ${SECTION_KEYS.map((k, i) => `<a class="tile" href="#/children?section=${k}&status=current${filt !== 'all' ? '&res=' + (filt === 'res' ? 'Resident' : filt === 'tra' ? 'In transit' : 'Non-resident') : ''}"><span class="key"><span class="sw" style="background:${SECTIONS[k].color}"></span>${esc(SECTIONS[k].label)}</span><b>${per[i]}</b><span>${sexText(perList[i])}</span>${k === 'Luigi' ? '<span class="sub">met in the last 3 months</span>' : ''}</a>`).join('')}
-      ${oth.length ? `<a class="tile" id="othtile" href="#/children?section=Others&status=current"><span class="key"><span class="sw" style="background:${SECTIONS.Others.color}"></span>Others</span><b>${oth.length}</b><span>${sexText(oth)}</span><span class="sub">not in the total</span></a>` : ''}
+      ${oth.length ? `<a class="tile" id="othtile" href="#/children?section=Others&status=current"><span class="key"><span class="sw" style="background:${SECTIONS.Others.color}"></span>Externals</span><b>${oth.length}</b><span>${sexText(oth)}</span><span class="sub">not in the total</span></a>` : ''}
       <a class="tile" href="#/children?status=Follow-up"><span class="key"><span class="sw" style="background:#D3D1CB"></span>Reintegrated, in 2-year follow-up</span><b>${follow}</b><span>${sexText(followList)}</span></a>
       <a class="tile" href="#/children?status=Closed"><span class="key"><span class="sw" style="background:#E9E9E7"></span>Files closed in ${esc(fmtMonth(m))}</span><b>${closed}</b></a>
     </div>
@@ -3868,7 +3869,7 @@ function childRows(list) { const lcs1 = lcsOn();
   const q = route().q, cs = q.get('cs') || 'name', th = (k, l, cls) => `<th class="${cls || ''}"${cs.replace(/-desc$/, '') === k ? ` aria-sort="${/-desc$/.test(cs) ? 'descending' : 'ascending'}"` : ''}><a href="#" class="sortth" data-q="cs=${cs === k ? k + '-desc' : k}" title="Sort by this column">${l}<span class="sarr">${cs === k ? ' ▲' : cs === k + '-desc' ? ' ▼' : ' ↕'}</span></a></th>`;
   const luigiOn = catOn(q);
   const fs = (name, options, label) => `<select class="in fsel" data-filter="${name}" aria-label="Filter: ${label}">${options}</select>`, secs = secList(q.get('section'));
-  const frow = `<tr class="frow"><td class="mh"></td><td class="ph"></td><td></td><td class="mh">${fs('sex', opt([{ v: 'M', l: 'M' }, { v: 'F', l: 'F' }], q.get('sex'), 'All'), 'sex')}</td><td class="mh">${fs('age', opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All'), 'age')}</td><td class="mh">${fs('edu', opt(uniq(S.children.map(c => dayType(c)).filter(Boolean)).sort((x, y) => dayLabel(x).localeCompare(dayLabel(y))).map(x => ({ v: x, l: dayLabel(x) })).concat([{ v: 'none', l: 'Not written' }]), q.get('edu'), 'All'), 'education')}</td><td>${fs('section', opt([{ v: 'Luigi', l: 'Luigi' }, { v: 'Minsundu', l: 'Minsundu' }, { v: 'UCC', l: 'Minsundu · UCC' }, { v: 'Youth', l: 'Minsundu · Youth' }, { v: 'Nkwazi', l: 'Nkwazi Centre' }, { v: 'Others', l: 'Others' }], secs.length === 1 ? secs[0] : secs.join(',') === 'UCC,Youth' ? 'Minsundu' : '', secs.length > 1 && secs.join(',') !== 'UCC,Youth' ? 'Several' : 'All'), 'centre')}</td><td class="mh">${fs('res', opt(RES3, q.get('res'), 'All'), 'resident or not')}</td><td>${fs('status', opt([{ v: 'open', l: 'Open files' }, { v: 'current', l: 'Active and semi-active' }].concat(STATUSES.map(s => ({ v: s, l: STATUS_LABEL[s] }))).concat([{ v: 'all', l: 'All' }]), q.get('status') || 'open'), 'status')}</td><td class="mh">${fs('hv', opt([{ v: 'none', l: 'Never' }, { v: 'old', l: 'More than 3 months ago' }, { v: 'new', l: 'In the last 3 months' }], q.get('hv'), 'All'), 'last home visit')}</td>${lcsOn() ? `<td class="mh">${fs('lcs', opt(LCS_OPTS, q.get('lcs'), 'All'), 'last counselling session')}</td>` : ''}<td class="cyp-table__go"></td></tr>`;
+  const frow = `<tr class="frow"><td class="mh"></td><td class="ph"></td><td></td><td class="mh">${fs('sex', opt([{ v: 'M', l: 'M' }, { v: 'F', l: 'F' }], q.get('sex'), 'All'), 'sex')}</td><td class="mh">${fs('age', opt(AGE_BANDS.map(x => ({ v: x[0], l: x[1] })), q.get('age'), 'All'), 'age')}</td><td class="mh">${fs('edu', opt(uniq(S.children.map(c => dayType(c)).filter(Boolean)).sort((x, y) => dayLabel(x).localeCompare(dayLabel(y))).map(x => ({ v: x, l: dayLabel(x) })).concat([{ v: 'none', l: 'Not written' }]), q.get('edu'), 'All'), 'education')}</td><td>${fs('section', opt([{ v: 'Luigi', l: 'Luigi' }, { v: 'Minsundu', l: 'Minsundu' }, { v: 'UCC', l: 'Minsundu · UCC' }, { v: 'Youth', l: 'Minsundu · Youth' }, { v: 'Nkwazi', l: 'Nkwazi Centre' }, { v: 'Others', l: 'Externals' }], secs.length === 1 ? secs[0] : secs.join(',') === 'UCC,Youth' ? 'Minsundu' : '', secs.length > 1 && secs.join(',') !== 'UCC,Youth' ? 'Several' : 'All'), 'centre')}</td><td class="mh">${fs('res', opt(RES3, q.get('res'), 'All'), 'resident or not')}</td><td>${fs('status', opt([{ v: 'open', l: 'Open files' }, { v: 'current', l: 'Active and semi-active' }].concat(STATUSES.map(s => ({ v: s, l: STATUS_LABEL[s] }))).concat([{ v: 'all', l: 'All' }]), q.get('status') || 'open'), 'status')}</td><td class="mh">${fs('hv', opt([{ v: 'none', l: 'Never' }, { v: 'old', l: 'More than 3 months ago' }, { v: 'new', l: 'In the last 3 months' }], q.get('hv'), 'All'), 'last home visit')}</td>${lcsOn() ? `<td class="mh">${fs('lcs', opt(LCS_OPTS, q.get('lcs'), 'All'), 'last counselling session')}</td>` : ''}<td class="cyp-table__go"></td></tr>`;
   return `${childFiltersOn(q) ? '<p class="sub chint"><a class="btn sm" href="#" data-q="age=&edu=&hv=&lcs=&sex=&res=&section=&cs=&status=&cat=">Clear filters and order</a></p>' : ''}<div class="tw"><table class="ctable"><thead><tr>${th('id', 'ID', 'mh')}<th class="ph"><span class="vh">Photo</span></th>${th('name', 'Name')}${th('sex', 'Sex', 'mh')}${th('age', 'Age', 'n mh')}${th('edu', 'Education', 'mh')}${th('centre', 'Phase')}${th('res', 'Resident', 'mh')}${th('status', 'Status')}${th('hv', 'Last home visit', 'mh')}${lcsOn() ? th('lcs', 'Last counselling session', 'mh') : ''}<th class="cyp-table__go"><span class="vh">Open</span></th></tr>${frow}</thead><tbody>${list.length ? '' : '<tr><td colspan="' + (lcsOn() ? 12 : 11) + '"><p class="empty">No person matches.</p></td></tr>'}
   ${(isPhone() && q.get('call') !== '1' ? list.slice(0, 40) : list).map(c => { const vi = visitInfo(c); return `<tr class="click cyp-tr--link" data-href="#/child/${esc(c.id)}"><td class="mh">${esc(kidId(c))}</td><td class="ph">${dsAvatar(c)}</td><td><a class="cname" href="#/child/${esc(c.id)}">${esc(listName(c))}</a>${c.nickname ? ` <span class="sub">"${esc(c.nickname)}"</span>` : ''}<div class="sub mo">ID ${esc(kidId(c))} · ${esc(c.sex || '')}${curAge(c) !== '' ? ' · ' + esc(curAge(c)) + ' years' : ''}</div></td><td class="mh">${esc(c.sex || '')}</td><td class="n mh">${esc(curAge(c))}</td><td class="mh edu">${eduCell(c)}</td><td>${secChip(c.section)}${c.sectionToCheck ? ' <span class="sub" title="Proposed from age at import">?</span>' : ''}${luigiOn && c.section === 'Luigi' && c.streetCat ? `<div class="sub">${esc(STREET_CATS[c.streetCat].split(' (')[0])}</div>` : ''}</td><td class="mh">${esc(c.residence || '')}</td><td>${c.status === 'Follow-up' ? `<span class="chip ${STATUS_CHIP[c.status] || ''}" title="${esc(STATUS_LABEL[c.status])}">Reintegrated</span>` : chip(c.status)}</td><td class="mh">${vi.last ? esc(fmtDate(vi.last)) : '<span class="sub">none</span>'}</td>${lcs1 ? `<td class="mh">${lastCounsel(c) ? esc(fmtDate(lastCounsel(c))) : '<span class="sub">none</span>'}</td>` : ''}<td class="cyp-table__go">${dsIcon('go').replace('cyp-icon', 'cyp-icon cyp-go')}</td></tr>`; }).join('')}
   </tbody></table></div>${isPhone() && q.get('call') !== '1' && list.length > 40 ? `<p style="margin:12px 4px 6px"><a class="btn" href="#" data-q="call=1" style="width:100%">Show all ${list.length} people</a></p><p class="sub" style="margin:0 6px 8px">The first 40 are shown. Type a name above to find a person.</p>` : ''}`;
@@ -3881,13 +3882,20 @@ function abaSeg(q, key) {
   const on = q.get(key) === 'ABA', n = S.children.filter(c => isAba(c) && c.status !== 'Closed').length;
   return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="ABA"><a href="#" data-q="${key}=" class="${on ? '' : 'on'}">All people</a><a href="#" data-q="${key}=ABA" class="${on ? 'on' : ''}">ABA (distance adoption) · ${n}</a></div>${n ? '' : '<p class="sub" style="margin:4px 0 0">No file is ticked ABA yet. The tick is in the file of the person: Edit the file, Programmes.</p>'}</div>`;
 }
+/* beta 1.91 (the owner, 23/12: "another list, externals, with those of the sports who are non-residents"; two centres had closed the files of players they did not
+   have on their registers): the list of the people who come from outside only for sport is one tap away in People, for everyone. ABA stays for who had it */
+function pplSeg(q) {
+  const n = GUEST ? 0 : S.children.filter(c => !inProject(c) && c.status !== 'Closed').length, ext = q.get('section') === 'Others'; if (!n && !ext) return abaSeg(q, 'grp');
+  const seesAba = hasFlag('Family') || seesOverview(), aba = seesAba && q.get('grp') === 'ABA', a = (dq, on, l) => `<a href="#" data-q="${dq}" class="${on ? 'on' : ''}">${l}</a>`;
+  return `<div class="ababox"><div class="seg abaseg" role="group" aria-label="Lists of people">${a((ext ? 'section=&' : '') + 'grp=', !ext && !aba, 'All people')}${seesAba ? a('grp=ABA' + (ext ? '&section=' : ''), aba, 'ABA (distance adoption) · ' + S.children.filter(c => isAba(c) && c.status !== 'Closed').length) : ''}${a('section=Others' + (aba ? '&grp=' : ''), ext, 'Externals · ' + n)}</div>${ext ? '<p class="sub" style="margin:4px 0 0">People who come from outside only for sport. They are on the registers of their sport. The registers and the totals of the centres leave them out.</p>' : ''}</div>`;
+}
 function vChildren(r) {
   const q = r.q; const list = filteredChildren(q);
   const sel = (name, options, val, label, cls) => `<label class="f${cls ? ' ' + cls : ''}">${label}<select class="in" data-filter="${name}">${options}</select></label>`;
   /* a phone (beta 1.15): the title with "Add a child", the search with "Filters", then the names. Age and order are in the filters; the admissions and the files that miss information come after the list */
   const ph = isPhone(), paths = `<a class="btn" href="#/paths${SECTION_KEYS.includes(q.get('section')) ? '?ps=' + esc(q.get('section')) : q.get('section') === 'Minsundu' ? '?ps=UCC' : ''}">Discharges and transfers</a>`;
   return `<div class="top ${ph ? 'ctop2 attop' : 'ctop'}"><div><h1>People</h1><p class="lead">${childrenLead(list)}</p></div>${ph ? (kidNewCan() ? '<a class="btn pri sm" href="#/child/new">Add a person</a>' : '') : `<div class="ctools" style="display:flex;gap:8px;flex-wrap:wrap">${q.get('grp') === 'ABA' ? `<button class="btn" data-mact="abasheet" data-y="${today().slice(0, 4)}">Export in Excel: scheda ABA ${today().slice(0, 4)} (italiano)</button>` : ''}${paths}${binLink('')}<button class="btn hidem" data-act="exportlist">Export in Excel</button>${kidNewCan() ? '<a class="btn pri" href="#/child/new">Add a person</a>' : ''}</div>`}</div>
-  ${abaSeg(q, 'grp')}
+  ${pplSeg(q)}
   <div class="card filters fold cfilt frow${UI.fopen ? ' open' : ''}">
     <label class="f"><span class="flab">Search</span><input class="in" id="search" placeholder="Name, nickname, ID or compound" value="${esc(UI.q)}"></label>${filtBtn()}
     ${secChips(q.get('section'))}
@@ -4738,10 +4746,12 @@ function formObj(f) {
 /* beta 1.80 (the owner, 21/12, after the head of Nkwazi and a colleague: "the ID is for tracking the children: MU Minsundu UCC, MY Minsundu Youth,
    N Nkwazi, L Luigi; the code is given at the start, so it is also a way to follow the path"): the code of the phase the file entered by,
    before its number. The number stays the key of the records; the code never changes when the file moves. A search with the code finds the number */
-const PHASE_CODE = { UCC: 'MU', Youth: 'MY', Nkwazi: 'N', Luigi: 'L', Others: 'O' };
+const PHASE_CODE = { UCC: 'MU', Youth: 'MY', Nkwazi: 'N', Luigi: 'L', Others: 'E' };
 function kidPhase0(c) {
   const L = S.moves || []; if (!kidPhase0.ix || kidPhase0.ix.n !== L.length || kidPhase0.ix.L !== L) { const by = {}; for (const m of L) if (m.type === 'section' && m.from) { const o = by[m.childId]; if (!o || String(m.date || '') < String(o.date || '')) by[m.childId] = m; } kidPhase0.ix = { n: L.length, L, by }; }
-  const m = kidPhase0.ix.by[String(c.id)]; return m ? m.from : c.section;
+  const m = kidPhase0.ix.by[String(c.id)]; if (!m) return c.section;
+  /* beta 1.91: a file put in Externals with no date of entry before that day was never in the phase it was written in: its code is E */
+  const e = String(c.entryDate || c.entryYear || ''); return m.to === 'Others' && !(e && e < String(m.date || '')) ? 'Others' : m.from;
 }
 function kidId(c) { if (!c) return ''; const p = PHASE_CODE[kidPhase0(c)]; return p && /^\d+$/.test(String(c.id)) ? p + '-' + c.id : String(c.id); }
 function nextChildId() { const n = S.children.map(c => c.id).concat(typeof rmIds === 'function' ? rmIds() : []).map(Number).filter(x => !isNaN(x)); /* the ID of a file that was removed is not given again */ return String(n.length ? Math.max(...n) + 1 : 5000); }
@@ -4819,7 +4829,7 @@ const FORMS = {
     else { if (o.to !== c.residence) { addMove(c.id, 'residence', o.date, { from: c.residence, to: o.to, note: o.note }); c.residence = o.to; c.updatedAt = today(); } save(); toast('Saved: ' + o.to.toLowerCase(), 'ok'); }
     go('#/child/' + c.id);
   },
-  reintegrate(o) { const c = child(o.id); if (!inProject(c)) return toast('A person of Others is not reintegrated. Close the file', 'no'); addMove(c.id, 'reintegrated', o.date, { note: o.note, prev: c.status }); c.status = 'Follow-up'; c.reintegrationDate = o.date; save(); toast('Reintegration recorded', 'ok'); go('#/child/' + c.id); },
+  reintegrate(o) { const c = child(o.id); if (!inProject(c)) return toast('An external person is not reintegrated. Close the file', 'no'); addMove(c.id, 'reintegrated', o.date, { note: o.note, prev: c.status }); c.status = 'Follow-up'; c.reintegrationDate = o.date; save(); toast('Reintegration recorded', 'ok'); go('#/child/' + c.id); },
   close(o) { const c = child(o.id); addMove(c.id, 'closed', o.date, { reason: o.reason, note: o.note, prev: c.status }); c.status = 'Closed'; c.closeDate = o.date; c.closeReason = o.reason; save(); toast('File closed', 'ok'); go('#/child/' + c.id); },
   reopen(o) { const c = child(o.id); addMove(c.id, 'reopened', o.date, { note: o.note }); if (o.section !== c.section) { addMove(c.id, 'section', o.date, { from: c.section, to: o.section }); if (!inProject(c)) { c.entryDate = o.date; c.entryYear = ''; } } c.section = o.section; c.status = 'Active'; c.closeDate = ''; c.closeReason = ''; c.reintegrationDate = ''; save(); toast('File reopened', 'ok'); go('#/child/' + c.id); },
   outreach(o) {
@@ -5779,8 +5789,8 @@ function tmatch(t, team) { return team === 'all' || t === team || (team === 'Oth
 function noLuigi(team) { return team === 'Family' || team === 'School'; }
 function vcIn(c, team, centre) { const k = c ? centreOf(c) : ''; return centre && centre !== 'all' ? k === centre : !(noLuigi(team) && k === 'Luigi'); }
 const TEAM_KEYS = VISIT_TEAMS.map(x => x[0]);
-const CENTRE_COLOR = { Luigi: SECTIONS.Luigi.color, Minsundu: SECTIONS.UCC.color, Nkwazi: SECTIONS.Nkwazi.color, Others: SECTIONS.Others.color };
-const CENTRE_LABEL = { Luigi: 'Luigi', Minsundu: 'Minsundu', Nkwazi: 'Nkwazi Centre', Others: 'Others', School: 'Community school', Literacy: 'Literacy class' };
+const CENTRE_COLOR = { Luigi: SECTIONS.Luigi.color, Minsundu: SECTIONS.UCC.color, Nkwazi: SECTIONS.Nkwazi.color, Externals: SECTIONS.Others.color };
+const CENTRE_LABEL = { Luigi: 'Luigi', Minsundu: 'Minsundu', Nkwazi: 'Nkwazi Centre', Externals: 'Externals', School: 'Community school', Literacy: 'Literacy class' };
 function teamLabel(k) { const t = VISIT_TEAMS.find(x => x[0] === k); return t ? t[1] : (k || ''); }
 function myTeam() { const a = USER ? staffAreas(USER) : []; return ['Family', 'School', 'Counseling', 'Luigi'].find(k => a.includes(k)) || ''; }
 function myCentre() { const a = USER ? staffAreas(USER) : [], c = CENTRES.filter(k => a.includes(k)); return c.length === 1 && !a.includes('Admin') && !a.includes('Sports') ? c[0] : ''; }
@@ -5790,7 +5800,7 @@ function teamFor(c) { return myTeam() || (c && c.section === 'Luigi' ? 'Luigi' :
 function teamNew(c) { return myTeam() || (c && c.section === 'Luigi' ? 'Luigi' : seesOverview() ? 'Family' : 'Other'); }
 function visitTeam(v) { if (TEAM_KEYS.includes(v.team)) return v.team; if (v.purpose === 'School visit') return 'School'; const c = child(v.childId); return c && c.section === 'Luigi' ? 'Luigi' : 'Family'; }
 function planTeam(p) { if (TEAM_KEYS.includes(p.team)) return p.team; const c = child(p.childId); return c && c.section === 'Luigi' ? 'Luigi' : 'Family'; }
-const CENTRE_INK = { Luigi: SECTIONS.Luigi.ink, Minsundu: SECTIONS.UCC.ink, Nkwazi: SECTIONS.Nkwazi.ink, Others: SECTIONS.Others.ink };
+const CENTRE_INK = { Luigi: SECTIONS.Luigi.ink, Minsundu: SECTIONS.UCC.ink, Nkwazi: SECTIONS.Nkwazi.ink, Externals: SECTIONS.Others.ink };
 function centreChip(c) { const k = centreOf(c); return k ? `<span class="cchip" style="background:${CENTRE_INK[k]}">${esc(k)}</span>` : ''; }
 /* the two choices on the Visits page: section doing the visits, centre of the child */
 function visitSel(q) {
@@ -7143,7 +7153,7 @@ function flowData(sec, a, b) {
   return { start, inBy, outBy, here, rows };
 }
 /* ---------- by centre register: at Minsundu UCC and Youth are one register, so a move between them is no admission and no discharge ---------- */
-function secCentre(sec) { return sec === 'UCC' || sec === 'Youth' ? 'Minsundu' : sec; }
+function secCentre(sec) { return sec === 'UCC' || sec === 'Youth' ? 'Minsundu' : sec === 'Others' ? 'Externals' : sec; }
 function reasonLabel(r) { return r === 'Transferred to another partner' ? 'Transferred to another facility' : (r || ''); }
 function centreSpans(c) {
   const out = [];
@@ -7704,7 +7714,7 @@ function actIds(a, from, to) { const suf = '@act:' + a, ids = new Set(); for (co
 function actFind(term) { return S.children.filter(c => c.status !== 'Closed' && wordsIn((fullName(c) + ' ' + (c.nickname || '')), term)).slice(0, 30); }
 /* the coach sees the health conditions of the child under the name (the head of Sports, 24/11) */
 function healthLine(c) { const t = [c.medical, c.disabilities].map(x => String(x || '').trim()).filter(x => x && !/^(none|no|nil|good|fine|n\/?a|-|\.)$/i.test(x)).join(' · '); /* "Good" or "None" is not a health condition */ return t && seesConditions(c) ? `<small class="hline">${dsIcon('alert')}Health: ${esc(t.length > 90 ? t.slice(0, 90) + '…' : t)}</small>` : ''; }
-function actRowHead(c) { return `${avatar(c, 44)}<span class="qn"><b>${esc(listName(c))}</b><small>${esc(c.section + ' · ID ' + c.id)}</small>${healthLine(c)}</span>`; }
+function actRowHead(c) { return `${avatar(c, 44)}<span class="qn"><b>${esc(listName(c))}</b><small>${esc((inProject(c) ? c.section : 'Externals') + ' · ID ' + c.id)}</small>${healthLine(c)}</span>`; }
 function actList(q) {
   const a = actNow(q), d = q.get('d') || today(), day = S.attendance[d] || {}, term = (UI.actq || '').trim().toLowerCase();
   const tm = q.get('g') || '', sport = actIsSport(a), set = tm ? actTrainOf(a, tm) : null;
@@ -10374,7 +10384,7 @@ function vPlayerNew(r) {
     <form class="card" data-form="playernew" style="max-width:720px"><div class="fs two">
       ${plSportField(a, null)}${field('First name', 'name', nm[0] || '', 'text', { req: true })}${field('Surname', 'surname', nm.slice(1).join(' '), 'text', { req: true })}${field('Nickname', 'nickname', '')}
       ${field('Sex', 'sex', '', 'select', { req: true, options: opt([{ v: 'M', l: 'Male' }, { v: 'F', l: 'Female' }], '', 'Choose') })}${dobF(null)}
-      ${field('Phase', 'place', '', 'select', { req: true, options: opt([{ v: 'Luigi|Non-resident', l: 'Luigi' }, { v: 'Nkwazi|Non-resident', l: 'Nkwazi Centre' }, { v: 'UCC|Resident', l: 'Minsundu · UCC, sleeps at Minsundu' }, { v: 'UCC|Non-resident', l: 'Minsundu · UCC, sleeps at home' }, { v: 'Youth|Resident', l: 'Minsundu · Youth, sleeps at Minsundu' }, { v: 'Youth|Non-resident', l: 'Minsundu · Youth, sleeps at home' }, { v: 'Others|Non-resident', l: 'Others, comes only for sport' }], '', 'Choose') })}
+      ${field('Phase', 'place', '', 'select', { req: true, options: opt([{ v: 'Luigi|Non-resident', l: 'Luigi' }, { v: 'Nkwazi|Non-resident', l: 'Nkwazi Centre' }, { v: 'UCC|Resident', l: 'Minsundu · UCC, sleeps at Minsundu' }, { v: 'UCC|Non-resident', l: 'Minsundu · UCC, sleeps at home' }, { v: 'Youth|Resident', l: 'Minsundu · Youth, sleeps at Minsundu' }, { v: 'Youth|Non-resident', l: 'Minsundu · Youth, sleeps at home' }, { v: 'Others|Non-resident', l: 'Externals, comes only for sport' }], '', 'Choose') })}
       ${field('Grade or class', 'grade', '', 'select', { options: plGradeOpts('') })}</div>
       <button class="btn pri" style="margin-top:12px">Save the new player</button></form>`; }
   const term = UI.pnq != null ? UI.pnq : String(q.get('n') || ''); UI.pnq = term;
@@ -10529,7 +10539,7 @@ const CC_KINDS = ['Theory', 'Practical'];
 function ccCan() { return !!USER && !GUEST && centreOpen(CC); }
 /* where a student comes from */
 function ccFrom(c) {
-  if (c.ext) return 'External';
+  if (c.ext || !inProject(c)) return 'External'; /* beta 1.91: a person of Externals too */
   if (dayType(c) === 'Nkwazi community school') return 'Community school';
   if (regState().m.Skills.has(String(c.id))) return 'Skills training';
   return c.section === 'UCC' ? 'UCC' : c.section === 'Youth' ? 'Youth' : c.section === 'Nkwazi' ? 'Nkwazi Centre' : c.section === 'Luigi' ? 'Luigi' : 'Other';
@@ -12210,6 +12220,7 @@ const ASK_MORE = [
   'Weekly plan: Duplicate last week copies the plan of the week before. A Word file chosen in the form fills the days by itself; check them before you send.',
   'Reports: open Reports, choose the section and the month. Download in Word makes the file with figures and words. Export has the Excel. Names shows who is counted. A figure is a link: it says who is counted and where the records are written. A wrong figure is corrected in the records it comes from, not in the report. The report of a month is due on the 5th of the next month.',
   'How many people are in a centre or a phase today: open People, Filters choose the phase, the age, the sex and more, and the page says how many people are left. Clear filters shows everyone again.',
+  'Externals: the people who come from outside only for sport. People has the button Externals over the list. They are on the registers of their sport, and the registers and the totals of the centres leave them out. A coach who makes the file of a new player chooses Externals as the phase. The Education office moves a file there: open the file, Change status or centre, Move to another centre, Externals.',
   'Sports: the coaches use Players and Attendance. Add a player looks for the person in all the files first, New player makes the file. Remove a player takes the person off the sport, the file stays. Groups are changed by the head of the sport. Case studies of Sports are in Reports, Case studies.',
   'Skills training and computer class: each has its own register, students and report, under More for its teacher.',
   'Form that does not save: the fields that are missing or wrong are marked and listed over the button. Tap a line of the list to go to the field. A text half written stays on the device.',
@@ -12558,7 +12569,7 @@ function applyRestores() {
 }
 
 /* ---------- the list ---------- */
-const BIN_CENTRES = [['Luigi', 'Luigi'], ['Minsundu', 'Minsundu'], ['Nkwazi', 'Nkwazi Centre'], ['Others', 'Others']];
+const BIN_CENTRES = [['Luigi', 'Luigi'], ['Minsundu', 'Minsundu'], ['Nkwazi', 'Nkwazi Centre'], ['Externals', 'Externals']];
 function binWheres() { return BIN_CENTRES.map(([v, l]) => ({ v, l })).concat(Object.keys(OWN_REGS).map(k => ({ v: k, l: 'Register: ' + OWN_REGS[k].label })), sportsList().map(a => ({ v: 'sp:' + a, l: 'Sport: ' + a }))); }
 /* the bin a register opens: a register held inside a centre (community school, literacy) opens the bin of the centre */
 function binOfReg(k) { return ownReg(k) ? k : CENTRE_OF_REG[k] || k; }
@@ -12601,7 +12612,7 @@ function binList(r) {
 }
 function vBin(r) {
   if (GUEST) return `<div class="top"><div><h1>Recycle bin</h1><p class="lead">Not available in the guest view.</p></div></div>`;
-  const { w, n, why } = binSel(r), att = r.q.get('f') === 'att', sp = /^sp:/.test(w), from = !att ? '#/children' : sp ? '#/activities?a=' + encodeURIComponent(w.slice(3)) : '#/attendance' + (w && w !== 'Others' ? '?c=' + w : '');
+  const { w, n, why } = binSel(r), att = r.q.get('f') === 'att', sp = /^sp:/.test(w), from = !att ? '#/children' : sp ? '#/activities?a=' + encodeURIComponent(w.slice(3)) : '#/attendance' + (w && w !== 'Externals' ? '?c=' + w : '');
   const old = w ? [] : rmEvents().filter(e => !e.pack && !S.events.some(x => x.type === 'File erased' && x.ref === e.id));
   return `<div class="top"><div><h1>Recycle bin</h1><p class="lead">${sp || ownReg(w) ? 'People taken off this list, and people of this list whose file is closed.' : 'Files closed, joined to another file or removed.'}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn hidem" data-act="xl" data-k="bin">Export in Excel</button><a class="btn pgb" href="${from}">Back</a></div></div>
   <div class="card binfil"><label class="f binfil__q"><span>Search</span><input class="in" id="binsearch" type="search" autocomplete="off" placeholder="Name, nickname or ID" value="${esc(UI.binq || '')}"></label>
