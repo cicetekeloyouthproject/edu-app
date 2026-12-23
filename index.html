@@ -2081,6 +2081,7 @@ a.cyp-stat:active{background:var(--surface-soft)}
 .pfold.sperson > summary .pft{display:grid;white-space:normal;gap:2px}.pfold.sperson > summary .pft b{font:var(--type-body-strong) var(--font-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfold.sperson > summary .pft small{font:var(--type-small) var(--font-text);color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfold.sperson[open] > summary{border-bottom:0}.sperson.sleft > summary .pft{opacity:.6}
+.smails{display:grid;gap:var(--space-2);max-width:560px}.smails .btn{justify-self:start}
 .spbody{display:grid;gap:var(--space-4);padding:0 var(--space-3) var(--space-4)}
 .spgrp{display:grid;gap:var(--space-1)}.spgrp > .sec{margin:0}
 .spfoot{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap}
@@ -2792,7 +2793,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.85';
+const VERSION = 'beta 1.87';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3630,7 +3631,7 @@ function setQuery(changes) {
 /* ---------- layout ---------- */
 /* beta 1.18 (the owner, 2/12: "slim menus, on the laptop too"): the bar keeps the pages of every day and More. Counselling and Activities stay in the bar of the people who work there;
    Tasks is in the bar of the people who do not see the To do. Admin, Logframe and the rest are in More, grouped */
-const NAV = [['home', 'Home'], ['pending', 'To do'], ['tasks', 'Tasks'], ['children', 'People'], ['attendance', 'Attendance'], ['visits', 'Monitoring'], ['counseling', 'Counselling'], ['cplan', 'Planner'], ['reports', 'Reports'], ['activities', 'Activities'], ['more', 'More']];
+const NAV = [['home', 'Home'], ['pending', 'To do'], ['tasks', 'Tasks'], ['children', 'People'], ['attendance', 'Attendance'], ['visits', 'Monitoring'], ['counseling', 'Counselling'], ['cplan', 'Planner'], ['reports', 'Reports'], ['activities', 'Sports'], ['more', 'More']];
 /* beta 1.69 (the owner, 17/12: "tailor the app to the type of account; the monitoring parts more hidden for another kind of account"): Monitoring stays in the bar of who records
    or validates the visits (the Education office and who sees the overview, the Family and School Sections, the Luigi team); the others find it in More */
 function visitsMain(u) { u = u || USER; return !!u && !GUEST && (seesOverview(u) || ['Family', 'School', 'Luigi'].some(k => staffAreas(u).includes(k))); }
@@ -3641,7 +3642,7 @@ function shell(active, body) {
   const sup = seesOverview();
   const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? regNav() : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
   if (active === 'sport') active = (spm || spc) && /^#\/sport\/groups/.test(location.hash) ? 'spgroups' : 'players'; /* the groups and the follow up of a sport belong to Players */
-  if (spm && active === 'activities') active = 'attendance';
+  if (active === 'activities' && (spm || !navShow('activities', sup))) active = 'attendance';
   const nav = navL.filter(n => navShow(n[0], sup)).map(([k, l]) => `<a href="#/${href(k)}" class="${active === k || (k === 'more' && (MORE_PAGES.includes(active) || (active === 'visits' && (spm || !visitsMain()))) && !(spm && active === 'players')) ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${l}${k === (sup ? 'pending' : 'home') && pc ? ` <span class="chip c-red">${pc}</span>` : ''}</a>`).join('');
   return `${IS_DEMO ? demoBar() : ''}${GUEST ? guestBar() : ''}${asBar()}<header class="hd">
     ${USER ? `<span class="hdnav hidem"><button type="button" class="hdback" data-act="back" aria-label="Back to the page before" title="Back"${(UI.hcur || 0) > 0 ? '' : ' disabled'}>${dsIcon('left')}<span class="vh">Back</span></button><button type="button" class="hdback" data-act="fwd" aria-label="Forward to the next page" title="Forward"${(UI.hcur || 0) < (UI.htop || 0) ? '' : ' disabled'}>${dsIcon('right')}<span class="vh">Forward</span></button></span>` : ''}
@@ -3880,7 +3881,7 @@ function vChildren(r) {
     ${lcsOn() ? sel('lcs', opt(LCS_OPTS, q.get('lcs'), 'All'), '', 'Last counselling session', 'mo') : ''}
     ${catSelect(q, 'mh')}
     ${sel('who', opt(S.staff.map(s => ({ v: s.id, l: s.name })), q.get('who'), 'Anyone'), '', 'Received by')}
-    ${sel('grp', opt(GROUPS.map(([k, l]) => ({ v: k, l })).concat(actAll().map(x => ({ v: 'sp:' + x, l: 'Sport or training: ' + x }))), q.get('grp'), 'All people'), '', 'Group or sport')}
+    ${sel('grp', opt(GROUPS.map(([k, l]) => ({ v: k, l })).concat(actSports().map(x => ({ v: 'sp:' + x, l: 'Sport: ' + x }))).concat(uniq([].concat(...S.children.map(actOldVet))).map(x => ({ v: 'sp:' + x, l: 'Old VET training list: ' + x }))), q.get('grp'), 'All people'), '', 'Group or sport')}
     ${sel('issue', opt(Object.entries(ISSUES).map(([k, l]) => ({ v: k, l })), q.get('issue'), 'Any'), '', 'Missing information')}
     ${typeof casesOn === 'function' && casesOn() ? sel('cst', opt([{ v: 'yes', l: 'With a case study' }].concat(spSports().map(x => ({ v: x, l: 'With a ' + x + ' case study' }))).concat([{ v: 'no', l: 'Without a case study' }]), q.get('cst'), 'All people'), '', 'Case study') : ''}
     ${ph ? `<button class="btn cxl" data-act="exportlist">${dsIcon('excel')}Export in Excel</button>` : ''}
@@ -4972,7 +4973,8 @@ document.addEventListener('click', e => {
   else if (act === 'mcell') { { const d0 = b.dataset.d, i0 = b.dataset.id; monthCellAct(b); if (!isPhone()) monthCellFocus(d0, i0); } }
   else if (act === 'csvtable') { downloadXlsx(b.dataset.name, [{ name: b.dataset.name, rows: tableToRows() }]); }
   else if (act === 'print') window.print();
-  else if (act === 'staffactive') { const s = S.staff.find(x => x.id === b.dataset.id); const twin = !s.active && gaMail(s.email) && S.staff.find(x => x.active && x.id !== s.id && gaMail(x.email) === gaMail(s.email)); if (twin) return toast(twin.name + ' has the same Gmail address. Change one of the two first.', 'no'); s.active = !s.active; save(); render(); toast(s.name + (s.active ? ': active again' : ': set as left'), 'ok'); }
+  else if (act === 'mailmore') { UI.mailMore = b.dataset.id; const y = window.scrollY; render(); window.scrollTo(0, y); const L = document.querySelectorAll(`input[data-staff=email][data-id="${b.dataset.id}"]`); if (L.length) L[L.length - 1].focus(); }
+  else if (act === 'staffactive') { const s = S.staff.find(x => x.id === b.dataset.id); const twin = !s.active && gaMails(s).map(m => gaMailOf(m, s)).find(Boolean); if (twin) return toast(twin.name + ' has the same Google address. Change one of the two first.', 'no'); s.active = !s.active; save(); render(); toast(s.name + (s.active ? ': active again' : ': set as left'), 'ok'); }
   else if (act === 'backup') { download('cicetekelo-backup-' + today() + '.json', JSON.stringify(S), 'application/json'); S.meta.lastBackup = today(); save(); render(); }
   else if (act === 'export') exportTable(b.dataset.k);
   else if (act === 'exportlist') { const list = filteredChildren(route().q); downloadXlsx('people-' + today(), [{ name: 'People', rows: colsToRows(list, CHILD_COLS) }]); }
@@ -5341,7 +5343,7 @@ function luigiReportHtml(a, b, label) {
 }
 
 /* ---------- attendance: centre switch and the Luigi monthly sheets ---------- */
-function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || regKeeps(k) || seesOverview())).map(k => `<a href="#" data-q="c=${k}&g=&only=&sec=&gr=&sg=" class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${(typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
+function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || regKeeps(k) || seesOverview())).map(k => `<a ${centre === 'Sports' ? `href="#/attendance?c=${k}"` : 'href="#" data-q="c=' + k + '&g=&only=&sec=&gr=&sg="'} class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${centre === 'Sports' ? '<a href="#/activities" class="on" aria-current="page">Sports</a>' : (typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
 /* attIn is in nkwazi.js: a child is on the list of every centre he or she comes to */
 /* the three month grids of Luigi: one sheet each, one tap marks, a second tap clears */
 const L_MODE = { centre: { type: 'Drop-in', mark: 'C', total: 'Days in centre', tap: 'came to the centre', met: 'At the centre this month' }, day: { type: 'Day outreach', mark: 'S', total: 'Days on the street', tap: 'met on the street', met: 'Met on the street this month' }, night: { type: 'Night outreach', mark: 'S', total: 'Nights on the street', tap: 'slept on the street', met: 'Met at night this month' } };
@@ -6223,6 +6225,12 @@ function staffTable() {
   ${list.map(s => `<tr style="${s.active ? '' : 'opacity:.55'}"><td class="sname"><b>${esc(s.name)}</b><input class="in" data-staff="role" data-id="${esc(s.id)}" value="${esc(s.role || '')}" placeholder="Role" aria-label="Role of ${esc(s.name)}"><input class="in snick" data-staff="nick" data-id="${esc(s.id)}" value="${esc(staffNick(s))}" placeholder="Nickname" aria-label="Nickname of ${esc(s.name)}"></td>${flagChecks(s, s.id === USER.id)}<td data-l="Confidential"><label class="sflag"><input type="checkbox" data-staff="conf" data-id="${esc(s.id)}"${['Admin', 'Site', 'Mgmt', 'Counseling'].some(k => staffAreas(s).includes(k)) ? ' checked disabled title="Education office, administration, site admins and counsellors always see it"' : s.conf ? ' checked' : ''}>All centres</label></td><td class="num" data-l="People followed"><a href="#/children?who=${esc(s.id)}">${S.children.filter(c => c.responsible === s.id && c.status !== 'Closed').length}</a></td><td data-l="Status"><span class="sstat">${s.active ? officeTag('ok', 'Active') : '<span class="cyp-tag">Left</span>'}${s.id === USER.id ? '' : `<button class="btn sm" data-act="staffactive" data-id="${esc(s.id)}" aria-label="${s.active ? 'Set ' + esc(s.name) + ' as left' : 'Set ' + esc(s.name) + ' as active'}">${s.active ? 'Set as left' : 'Set as active'}</button>`}</span></td></tr>`).join('')}
   </tbody></table></div>`;
 }
+/* the Google addresses of a person (beta 1.87): one box for each, an empty one when there is none or after "Add another address" */
+function staffMails(s) {
+  const L = gaMails(s), more = !L.length || UI.mailMore === s.id, n = L.length + (more ? 1 : 0);
+  const box = i => `<input class="in" type="email" data-staff="email" data-n="${i}" data-was="${esc(L[i] || '')}" data-id="${esc(s.id)}" value="${esc(L[i] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email" aria-label="Google address${n > 1 ? ' ' + (i + 1) : ''} of ${esc(s.name)}">`;
+  return `<div class="f smails"><span class="smails__l">${n > 1 ? 'Google addresses' : 'Google address'}${gaOn() ? '' : ' (for the sign-in with Google)'}</span>${Array.from({ length: n }, (x, i) => box(i)).join('')}${L.length > 1 ? '<small class="sub">Each address opens the same profile.</small>' : ''}${more ? '' : `<button type="button" class="btn sm" data-act="mailmore" data-id="${esc(s.id)}" aria-label="Add another address for ${esc(s.name)}">Add another address</button>`}</div>`;
+}
 /* People (beta 1.18): one line for each person (name, what the person does, and Left for who left); a tap opens the role, the access, the areas, the confidential notes,
    the children followed and the button to set the person as left. Same boxes as the table of beta 1.9.1, so every change is saved as before */
 function staffPeople() {
@@ -6232,7 +6240,7 @@ function staffPeople() {
     return `<details class="pfold sperson${s.active ? '' : ' sleft'}" data-pf="st-${esc(s.id)}"${UI.pf && UI.pf.page === location.hash.split('?')[0] && UI.pf.open['st-' + s.id] ? ' open' : ''}><summary><span class="pft"><b>${esc(s.name)}</b><small>${esc([s.role, roleText(s)].filter(Boolean).join(' · '))}</small></span>${s.active ? '' : '<span class="pfn"><span class="cyp-tag">Left</span></span>'}</summary>
     <div class="spbody">
       <div class="fs two"><label class="f"><span>Role</span><input class="in" data-staff="role" data-id="${esc(s.id)}" value="${esc(s.role || '')}" aria-label="Role of ${esc(s.name)}"></label><label class="f"><span>Nickname</span><input class="in snick" data-staff="nick" data-id="${esc(s.id)}" value="${esc(staffNick(s))}" aria-label="Nickname of ${esc(s.name)}"></label></div>
-      ${isSite() ? `<label class="f"><span>Gmail address${gaOn() ? '' : ' (for the sign-in with Google)'}</span><input class="in" type="email" data-staff="email" data-id="${esc(s.id)}" value="${esc(s.email || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email" aria-label="Gmail address of ${esc(s.name)}"></label>` : ''}
+      ${isSite() ? staffMails(s) : ''}
       ${group('Works in', `<div class="sflags">${STAFF_FLAGS.filter(([k]) => !ACCESS_FLAGS.includes(k) && !SUP_FLAGS.includes(k)).map(([k]) => flagBox(s, k, FLAG_AREA[k] || FLAG_LABEL[k], self(s))).join('')}</div>`)}
       ${staffAreas(s).includes('Sports') ? group('Sports of this person', `<div class="sflags">${[['*', 'Head of Sports: reads every sport and gives feedback']].concat(sportsList().map(x => [x, x])).map(([k, l]) => `<label class="sflag"><input type="checkbox" data-staff="sport" data-sport="${esc(k)}" data-id="${esc(s.id)}"${k === '*' ? (sportsAll(s) ? ' checked' : '') : (sportsOf(s).includes(k) && ((Array.isArray(s.sports) && s.sports.includes(k)) || sportsOf(s).length < sportsList().length) ? ' checked' : '')}>${esc(l)}</label>`).join('')}</div><p class="sub" style="margin:4px 0 0">This person takes the register and writes the reports of the sports ticked.${sportsAll(s) && sportsOf(s).length === sportsList().length ? ' No sport is ticked, so the head writes in all of them.' : ''}</p>`) : ''}
       ${skTeacher(s) ? group('Courses of this teacher', `<div class="sflags">${SK_COURSES.map(x => `<label class="sflag"><input type="checkbox" data-staff="course" data-course="${esc(x)}" data-id="${esc(s.id)}"${skCoursesOf(s).includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}</div><p class="sub" style="margin:4px 0 0">This person takes the register of the students in the courses ticked.</p>`) : ''}
@@ -6256,12 +6264,15 @@ document.addEventListener('change', e => {
   else if (el.dataset.staff === 'sport') { const k = el.dataset.sport, cur = new Set(Array.isArray(s.sports) && s.sports.length ? s.sports : (sportsAll(s) ? ['*'] : []).concat(sportsOf(s).length < sportsList().length ? sportsOf(s) : [])); if (el.checked) cur.add(k); else cur.delete(k);
     s.sports = (cur.has('*') ? ['*'] : []).concat(sportsList().filter(x => cur.has(x))); save(); const y = window.scrollY; render(); window.scrollTo(0, y); said(); }
   else if (el.dataset.staff === 'course') { const cur = new Set(skCoursesOf(s)); if (el.checked) cur.add(el.dataset.course); else cur.delete(el.dataset.course); s.courses = SK_COURSES.filter(x => cur.has(x)); save(); const y = window.scrollY; render(); window.scrollTo(0, y); said(); }
-  else if (el.dataset.staff === 'email') { /* beta 1.61: the address of the sign-in with Google; only a site admin writes it */
-    if (!isSite()) { el.value = s.email || ''; return toast('Only a site admin writes the Gmail address', 'no'); }
-    const raw = el.value.trim(), em = gaMail(raw);
-    if (raw && !em) { el.value = s.email || ''; return toast('Write a whole Gmail address, like name@gmail.com', 'no'); }
-    if (em && S.staff.some(x => x !== s && x.active && gaMail(x.email) === em)) { el.value = s.email || ''; return toast('Another person already has this Gmail address', 'no'); }
-    gaOffSet(gaMail(s.email), em); if (em) s.email = em; else delete s.email; save(); gaPeoplePush(true); said(); }
+  else if (el.dataset.staff === 'email') { /* beta 1.61: the addresses of the sign-in with Google; only a site admin writes them */
+    const L = gaMails(s), was = el.dataset.was || '', back = msg => { el.value = was; toast(msg, 'no'); };
+    if (!isSite()) return back('Only a site admin writes the Google addresses');
+    const raw = el.value.trim(), em = gaMail(raw); if (em === was && (em || !raw)) { el.value = was; return; }
+    if (raw && !em) return back('Write a whole address, like name@gmail.com');
+    if (em && L.includes(em)) return back('This address is already on ' + s.name);
+    const o = em && gaMailOf(em, s); if (o) return back(o.name + ' already has this address');
+    /* found by the address it held, never by its place: the list may have changed since the page was drawn */
+    const n = was ? L.indexOf(was) : L.length; if (n >= 0) L.splice(n, 1); if (em) L.splice(n < 0 ? L.length : n, 0, em); el.dataset.was = em; gaMailsSet(s, L); gaOffSet(was, em); UI.mailMore = null; save(); gaPeoplePush(true); const y = window.scrollY; render(); window.scrollTo(0, y); said(); }
   else if (el.dataset.staff === 'role') { s.role = el.value.trim(); save(); const y = window.scrollY; render(); window.scrollTo(0, y); said(); } /* beta 1.18: the line of the person shows the new role */
   else if (el.dataset.staff === 'conf') { s.conf = !!el.checked; save(); said(); }
   else if (el.dataset.staff === 'prog') { s.prog = !!el.checked; save(); said(); }
@@ -6741,7 +6752,7 @@ function regNav() { return skTeacher() ? REG_NAV.filter(n => n[0] !== 'regrep') 
 function regHref(k) { const R = regMine(), b = R === 'Skills' ? 'skills' : 'class'; return k === 'attendance' ? 'attendance?c=' + R : k === 'regstu' ? b + '/students' : k === 'regrep' ? b + '/report' : k; }
 function regActive(r, dflt) { if (roleKind() !== 'reg') return dflt; const p = location.hash; return /\/students/.test(p) ? 'regstu' : /\/report/.test(p) ? 'regrep' : dflt; }
 const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['school', 'children', 'visits'], Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
-const MNAV_LAB = { home: 'Home', attendance: 'Attendance', visits: 'Monitoring', children: 'People', counseling: 'Counselling', reports: 'Reports', pending: 'To do', school: 'Schools', activities: 'Activities', tasks: 'Tasks', players: 'Players', regstu: 'Students', regrep: 'Report' };
+const MNAV_LAB = { home: 'Home', attendance: 'Attendance', visits: 'Monitoring', children: 'People', counseling: 'Counselling', reports: 'Reports', pending: 'To do', school: 'Schools', activities: 'Sports', tasks: 'Tasks', players: 'Players', regstu: 'Students', regrep: 'Report' };
 function mnavItems(u) { u = u || USER; const k = u && (u.admin || isSite(u)) ? 'Admin' : u && isMgmt(u) ? 'Mgmt' : u && regOnly(u) ? 'Reg' : mainFlag(u) === 'Sports' && !sportsMain(u) ? 'SportsC' : mainFlag(u); return ['home'].concat(MNAV_SET[k] || MNAV_SET['']); }
 function mobileNav(active, pc) {
   const main = mnavItems(), lab = main.includes('regstu') ? Object.assign({}, MNAV_LAB, { attendance: 'Register' }) : MNAV_LAB;
@@ -6752,7 +6763,7 @@ function mobileNav(active, pc) {
   const spm = sportsMain(), rk = mnavItems().includes('regstu') && regMine(), href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k;
   const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic[k]}"/></svg>`;
   const path = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0], adm = USER && USER.admin;
-  const cur = main.includes('school') && ['school', 'schoolvisit', 'pupil'].includes(path) ? 'school' : spm && path === 'activities' ? 'attendance' : main.includes(active) ? active : 'more';
+  const cur = main.includes('school') && ['school', 'schoolvisit', 'pupil'].includes(path) ? 'school' : path === 'activities' && (spm || !main.includes('activities')) ? 'attendance' : main.includes(active) ? active : 'more';
   const n = k => k === 'tasks' ? taskOpenFor(USER).length : k === (main.includes('pending') ? 'pending' : 'home') ? pc : 0;
   return `<nav class="mnav" aria-label="Main, phone">${main.map(k => `<a href="#/${href(k)}" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''}>${svg(k)}<span>${lab[k]}${n(k) ? ` <span class="cyp-badge">${n(k) > 99 ? '99+' : n(k)}</span>` : ''}</span></a>`).join('')}<a href="#/more" class="${cur === 'more' ? 'on' : ''}"${cur === 'more' ? ' aria-current="page"' : ''}>${svg('more')}<span>More</span></a></nav>`;
 }
@@ -6778,7 +6789,7 @@ function vMore() {
     counselMain() ? item('#/cfeedback', 'Feedback', 'To your colleagues, after a visit or a session') : '',
     regOnly() || counselMain() || ['sports', 'mgmt'].includes(roleKind()) || (['family', 'school'].includes(roleKind()) && !myCentres().length) ? '' : item('#/groups', 'Group activities', 'Workshops, parents meetings, Girl Child Program'),
     item('#/week', 'Weekly plan', seesOverview() ? 'The week, sector by sector' : 'Monday to Sunday in each centre'),
-    out('activities') && sports ? item('#/activities', 'Activities', 'Sports and VET training') : ''], true)}
+    out('activities') && sports ? item('#/activities', 'Sports attendance', 'The register of each sport') : ''], true)}
   ${typeof regKeeps === 'function' && regKeeps('Class') ? group('cc', 'Computer class', [item('#/attendance?c=Class', 'Register', 'Mark the students of today'), item('#/class/students', 'Students', regKids('Class').length + ' on the register, by class'), item('#/class/tests', 'Tests', 'Theory and practical'), item('#/class/report', 'Report', 'By term or by year')], regKeeps('Class')) : ''}
   ${typeof skSees === 'function' && regKeeps('Skills') ? group('sk', 'Skills training', [item('#/attendance?c=Skills', 'Register', 'Mark the students of today'), item('#/skills/students', 'Students', regKids('Skills').length + ' on the register, by course')].concat(skTeacher() ? [] : [item('#/skills/intakes', 'Intakes', 'Regular, TEVET Fund, CDF'), item('#/skills/results', 'Results', 'TEVETA, examination, certificates'), item('#/skills/applicants', 'Applicants', 'For the next intake'), item('#/skills/report', 'Report', 'Month by month')]), regKeeps('Skills')) : ''}
   ${group('kids', 'People and sections', [
@@ -7642,14 +7653,18 @@ document.addEventListener('change', e => {
 });
 
 
-/* ---------- Activities: sports and skills training (draft) ----------
+/* ---------- Attendance of the sports (draft) ----------
    Enrolment is kept in the child's file (c.activities). Attendance is a mark per day, child and discipline. */
 /* beta 1.8 (comments of 24/11 from the meeting with the head of Sports): attendance is kept for football, basketball, golf and tennis, plus acrobatics; swimming and volleyball left out */
 const ACT_DEFAULT = { Sports: ['Football', 'Basketball', 'Golf', 'Tennis', 'Acrobatics'], 'VET training': ['Carpentry', 'Agriculture', 'Mechanics', 'Handicraft'] };
 function actGroups() { return (S && S.settings && S.settings.activities) || ACT_DEFAULT; }
 function actAll() { return [].concat.apply([], Object.values(actGroups())); }
-/* with no discipline named, a coach opens on his own sport */
-function actNow(q) { const A = actAll(); if (A.includes(q.get('a'))) return q.get('a'); const m = USER && !GUEST && !seesOverview() ? sportsOf() : []; return m.find(x => A.includes(x)) || A[0]; }
+/* beta 1.86 (the owner, 23/12: "Attendance of the sports opened Activities and made me enrol people for the skills, what has that to do with it"): these pages hold the sports only.
+   The students of the skills training have their own register (skills.js). What was written on the old VET training lists stays in the file (actOldVet) and in the Excel file */
+function actSports() { return actGroups().Sports || []; }
+function actOldVet(c) { return actOf(c).filter(x => !actSports().includes(x)); }
+/* with no sport named, a coach opens on his own */
+function actNow(q) { const A = actSports(); if (A.includes(q.get('a'))) return q.get('a'); const m = USER && !GUEST && !seesOverview() ? sportsOf() : []; return m.find(x => A.includes(x)) || A[0]; }
 function actOf(c) { return Array.isArray(c.activities) ? c.activities : []; }
 /* the groups of a sport, as in the monthly reports of the head of Sports (basketball and tennis, sent on 1/12; football from the comments of 24/11). A child has one group per sport (c.actTeam) */
 const ACT_TEAMS0 = { Basketball: ['Street children', 'UCC', 'Under 12', 'Under 14', 'Under 16', 'Under 20 (girls)', 'Youth', 'Skills'], Football: ['Under 13', 'Under 15', 'Girls', 'Under 19+ (Youth)', 'Street children', 'Skills'], Tennis: ['Street children', 'UCC', 'Under 12', 'Under 14', 'Under 16', 'Under 18', 'Skills'] };
@@ -7683,35 +7698,27 @@ function actList(q) {
   if (!kids.length) return `<p class="empty">${term.length >= 2 ? 'No person with this name.' : 'Nobody enrolled yet. Type a name above, or use Enrolment.'}</p>`;
   return kids.map(c => { const k = c.id + '@act:' + a, v = day[k]; return `<div class="qrow"><button class="qmain" data-act="actmark" data-d="${d}" data-id="${esc(k)}" data-c="${esc(c.id)}" data-a="${esc(a)}">${actRowHead(c)}${v ? '<span class="qmark P">Present</span>' : '<span class="qtick">Present</span>'}</button></div>`; }).join('');
 }
-function actEnrolList() {
-  const term = (UI.actq || '').trim().toLowerCase(), G = actGroups();
-  let kids = term.length >= 2 ? actFind(term) : S.children.filter(c => c.status !== 'Closed' && actOf(c).length);
-  kids = kids.slice().sort((x, y) => fullName(x).localeCompare(fullName(y)));
-  if (!kids.length) return `<p class="empty">${term.length >= 2 ? 'No person with this name.' : 'Nobody enrolled yet. Type a name above.'}</p>`;
-  return kids.map(c => `<div class="qrow enr"><div class="qmain" style="cursor:default">${actRowHead(c)}</div><div class="qopts">${Object.entries(G).map(([g, L]) => L.map(x => `<button class="btn sm${actOf(c).includes(x) ? ' pri' : ''}" data-act="actenrol" data-c="${esc(c.id)}" data-a="${esc(x)}" aria-pressed="${actOf(c).includes(x)}"${actOpen(x) ? '' : ' disabled'}>${actOf(c).includes(x) ? '✓ ' : ''}${esc(x)}</button>`).join('')).join('')}</div>${actOf(c).filter(x => actTeams(x)).map(x => `<label class="sub" style="display:flex;gap:8px;align-items:center;margin:4px 0 0">${esc(x)} group <select class="in" style="width:auto" data-actteam="${esc(x)}" data-c="${esc(c.id)}"${actOpen(x) ? '' : ' disabled'}><option value="">Not set</option>${actTeams(x).map(t => `<option${actTeamOf(c, x) === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
-}
 function vActivities(r) {
-  const q = r.q, G = actGroups(), tab = q.get('t') === 'enrol' ? 'enrol' : 'att', a = actNow(q), d = q.get('d') || today(), day = S.attendance[d] || {}, suf = '@act:' + a, m = d.slice(0, 7);
+  const q = r.q, a = actNow(q), d = q.get('d') || today(), day = S.attendance[d] || {}, suf = '@act:' + a, m = d.slice(0, 7);
   const open = S.children.filter(c => c.status !== 'Closed'), enr = x => open.filter(c => actOf(c).includes(x)).length;
-  /* a phone (beta 1.15): the title, the disciplines on one line, then the names. Enrolment, another day, the month view, the export and the case studies open from "Change" */
+  /* a phone (beta 1.15): the title, the sports on one line, then the names. Another register, another day, the month view and the export open from "Change" */
   const ph = isPhone(), view = q.get('v') === 'month' ? 'month' : 'day', sport = actIsSport(a), can = actOpen(a);
   const viewSeg = `<div class="seg" role="group" aria-label="Day or month" style="margin:8px 0;width:fit-content"><a href="#" data-q="v=" class="${view === 'day' ? 'on' : ''}">Day</a><a href="#" data-q="v=month" class="${view === 'month' ? 'on' : ''}">Month view</a></div>`;
-  /* beta 1.58: a sport has Players and Add a player; Enrolment stays for the VET training */
-  const tabs = sport ? `${seesOverview() || hasFlag('Sports') ? `<a class="btn sm" href="#/players?a=${encodeURIComponent(a)}">Players</a>` : ''}` : `<div class="seg" role="group" aria-label="Attendance or enrolment"><a href="#" data-q="t=" class="${tab === 'att' ? 'on' : ''}">Attendance</a><a href="#" data-q="t=enrol" class="${tab === 'enrol' ? 'on' : ''}">Enrolment</a></div>`;
+  const tabs = seesOverview() || hasFlag('Sports') ? `<a class="btn sm" href="#/players?a=${encodeURIComponent(a)}">Players</a>` : '';
+  /* beta 1.86: who also opens the registers of the centres finds them here, with Sports as the one that is open */
+  const title = sportsMain() ? 'Attendance' : 'Sports attendance', regs = sportsMain() ? '' : centreSeg('Sports');
   /* beta 1.84 (the owner, 22/12): Add a player, Remove a player and the Excel file. On a phone they are under Change and below the list, so the names stay near the top */
-  const xl = `<button type="button" class="btn sm" data-act="actxl"${ph ? ' aria-label="All the attendance in Excel"' : ''}>${dsIcon('excel')}${ph ? 'Excel' : tab === 'enrol' ? 'Enrolment in Excel' : 'All the attendance in Excel'}</button>`;
+  const xl = `<button type="button" class="btn sm" data-act="actxl"${ph ? ' aria-label="All the attendance in Excel"' : ''}>${dsIcon('excel')}${ph ? 'Excel' : 'All the attendance in Excel'}</button>`;
   const acts0 = (sport && can ? `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(a)}">Add a player</a><a class="btn sm" href="#/players/out?a=${encodeURIComponent(a)}&from=att">Remove a player</a>` : '') + xl, acts = ph ? `<div class="placts placts--sm">${acts0}</div>` : acts0;
-  const head = ph ? `<div class="top attop"><div><h1>${sportsMain() ? 'Attendance' : 'Activities'} <span class="chip c-orange">Draft</span></h1></div>${attMoreBtn()}</div>
-  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${sport ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>` : tabs}${tab === 'att' ? actDayInput(d) + viewSeg : ''}${acts}</div></div>${tab === 'att' && view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${sportsMain() ? 'Attendance' : 'Activities'} <span class="chip c-orange">Draft</span></h1><p class="lead">Sports and VET training.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>`;
-  const search = `<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="${sport ? 'Type a name' : tab === 'att' ? 'Type a name, tap it' : 'Type a name'}" aria-label="Find a name" value="${esc(UI.actq || '')}">`;
+  const head = ph ? `<div class="top attop"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div>${attMoreBtn()}</div>
+  <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${regs ? `<p class="sec" style="margin:0">Another register</p>${regs}` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>${actDayInput(d) + viewSeg}${acts}</div></div>${view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${title} <span class="chip c-orange">Draft</span></h1></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>${regs}`;
+  const search = `<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a name" value="${esc(UI.actq || '')}">`;
   const refs = referTeamBox('Sports');
-  if (tab === 'enrol' && !sport) return head + refs + `<div class="qtop">${search}<div class="qcount"><span>Tap a discipline to enrol. Tap again to remove.</span><span><b>${open.filter(c => actOf(c).length).length}</b> people enrolled</span></div></div>
-  <div class="card" style="padding:0 8px"><div id="actlist">${actEnrolList()}</div></div>`;
   const tm = q.get('g') || '', T = sport ? actTrainGroups(a) : actTeams(a), inG = x => { const set = sport ? actTrainOf(a, x) : [x]; return open.filter(c => actOf(c).includes(a) && set.includes(actTeamOf(c, a))).length; };
   const gl = x => sport ? actTrainLabel(a, x) : x;
-  const chip1 = x => `<a href="#" data-q="a=${esc(x)}&g=&t=" class="${x === a ? 'on' : ''}">${esc(x)} · ${enr(x)}</a>`;
+  const chip1 = x => `<a href="#" data-q="a=${esc(x)}&g=" class="${x === a ? 'on' : ''}">${esc(x)} · ${enr(x)}</a>`;
   const gchips = T ? `<a href="#" data-q="g=" class="${tm ? '' : 'on'}">All groups</a>${T.map(x => `<a href="#" data-q="g=${esc(x)}" class="${tm === x ? 'on' : ''}">${esc(gl(x))} · ${inG(x)}</a>`).join('')}` : '';
-  const chips = ph ? `<div class="qchips" role="group" aria-label="Sport or training">${Object.values(G).flat().map(chip1).join('')}</div>` + (T ? `<div class="qchips" role="group" aria-label="${esc(a)} groups" style="margin-top:8px">${gchips}</div>` : '') : Object.entries(G).map(([g, L]) => `<p class="sec" style="margin:6px 0 4px">${esc(g)}</p><div class="qchips">${L.map(chip1).join('')}</div>`).join('')
+  const chips = ph ? `<div class="qchips" role="group" aria-label="Sport">${actSports().map(chip1).join('')}</div>` + (T ? `<div class="qchips" role="group" aria-label="${esc(a)} groups" style="margin-top:8px">${gchips}</div>` : '') : `<div class="qchips" role="group" aria-label="Sport">${actSports().map(chip1).join('')}</div>`
     + (T ? `<p class="sec" style="margin:6px 0 4px">${esc(a)} groups</p><div class="qchips">${gchips}</div>` : '')
     + viewSeg;
   const closed = can ? '' : `<div class="note" id="actclosed">${sport ? `Only the ${esc(a.toLowerCase())} coaches take this register.` : 'Only the people of the centres and of the skills training take this register.'} You can read it.</div>`;
@@ -7776,19 +7783,18 @@ function actMark(b) {
 function actEnrol(b) {
   if (GUEST) return; const c = child(b.dataset.c); if (!c) return; if (!actOpen(b.dataset.a)) return toast(actOnly(b.dataset.a), 'no');
   actEnrolSet(c, b.dataset.a, !actOf(c).includes(b.dataset.a)); save(); UI.actOpen = String(c.id); /* the box of this child stays open while the buttons are used */
-  const t = $('#actlist'); if (t && route().path === 'activities') t.innerHTML = actEnrolList(); else render();
+  render();
 }
-/* in the file of the child: two small boxes to enrol in sports and in VET training */
+/* in the file of the person: the sports. The skills training has its own box (skFileBox) */
 function actBoxes(c) {
-  const boxes = `<div class="grid g2 actbox" style="margin-bottom:12px">${Object.entries(actGroups()).map(([g, L]) => `<section class="card" style="padding:12px 14px"><h3 style="margin:0 0 8px">${esc(g)}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${L.map(x => `<button class="btn sm${actOf(c).includes(x) ? ' pri' : ''}" data-act="actenrol" data-c="${esc(c.id)}" data-a="${esc(x)}" aria-pressed="${actOf(c).includes(x)}"${actOpen(x) ? '' : ' disabled'}>${actOf(c).includes(x) ? '✓ ' : ''}${esc(x)}</button>`).join('')}</div></section>`).join('')}</div>`;
+  const mine = actOf(c).filter(x => actSports().includes(x)), vet = actOldVet(c), old = vet.length ? `<p class="sub" id="actoldvet" style="margin:8px 0 0">On the old list of VET training: ${esc(vet.join(', '))}</p>` : '';
+  const btns = `<div style="display:flex;flex-wrap:wrap;gap:6px">${actSports().map(x => `<button class="btn sm${mine.includes(x) ? ' pri' : ''}" data-act="actenrol" data-c="${esc(c.id)}" data-a="${esc(x)}" aria-pressed="${mine.includes(x)}"${actOpen(x) ? '' : ' disabled'}>${mine.includes(x) ? '✓ ' : ''}${esc(x)}</button>`).join('')}</div>${old}`;
   /* the buttons stay open for the people of Sports, who enrol the children; everyone else sees one line with what the child does */
-  if (hasFlag('Sports') || UI.actOpen === String(c.id)) return boxes;
-  const mine = actOf(c);
-  return `<details class="card more" id="actfold" style="margin-bottom:12px"><summary>Sports and VET training: ${mine.length ? esc(mine.join(', ')) : 'none'}</summary><div style="margin-top:12px">${boxes}</div></details>`;
+  if (hasFlag('Sports') || UI.actOpen === String(c.id)) return `<section class="card actbox" style="padding:12px 14px;margin-bottom:12px"><h3 style="margin:0 0 8px">Sports</h3>${btns}</section>`;
+  return `<details class="card more" id="actfold" style="margin-bottom:12px"><summary>Sports: ${mine.length ? esc(mine.join(', ')) : 'none'}</summary><div style="margin-top:12px">${btns}</div></details>`;
 }
 function actXlsx() {
-  const q = route().q, a = actNow(q), all = actAll();
-  if (q.get('t') === 'enrol') { const kids = S.children.filter(c => c.status !== 'Closed' && actOf(c).length).sort((x, y) => fullName(x).localeCompare(fullName(y))); return downloadXlsx('activities-enrolment-' + today(), [{ name: 'Enrolment', rows: [['ID', 'Name', 'Sex', 'Age', 'Centre'].concat(all)].concat(kids.map(c => [c.id, fullName(c), c.sex || '', curAge(c), (SECTIONS[c.section] || {}).label || ''].concat(all.map(x => actOf(c).includes(x) ? 1 : '')))), filter: true }]); }
+  const a = actNow(route().q);
   /* beta 1.84 (the owner, 22/12: "all the attendances must be exportable"): every day of this sport or training, one sheet for each month, newest first; then every mark of all the sports and trainings */
   const suf = '@act:' + a, sport = actIsSport(a), days = Object.keys(S.attendance).filter(x => Object.keys(S.attendance[x]).some(k => k.endsWith(suf))).sort();
   const ids = new Set(); for (const d of days) for (const k of Object.keys(S.attendance[d])) if (k.endsWith(suf)) ids.add(k.slice(0, -suf.length)); S.children.forEach(c => { if (c.status !== 'Closed' && actOf(c).includes(a)) ids.add(String(c.id)); });
@@ -7799,7 +7805,7 @@ function actXlsx() {
   const months = uniq(days.map(x => x.slice(0, 7))).sort().reverse();
   downloadXlsx('attendance-' + a.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + today(), [{ name: a.slice(0, 20) + ' totals', rows: sheet(days, false), filter: true }].concat(months.map(m => ({ name: m, rows: sheet(days.filter(x => x.slice(0, 7) === m), true), filter: true }))).concat([{ name: 'All sports and trainings', rows: actAllMarks(), filter: true }]));
 }
-document.addEventListener('input', e => { if (e.target.id === 'actsearch') { UI.actq = e.target.value; const t = $('#actlist'); if (t) t.innerHTML = route().q.get('t') === 'enrol' && !actIsSport(actNow(route().q)) ? actEnrolList() : actList(route().q); } });
+document.addEventListener('input', e => { if (e.target.id === 'actsearch') { UI.actq = e.target.value; const t = $('#actlist'); if (t) t.innerHTML = actList(route().q); } });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.actteam && !GUEST) { const c = child(t.dataset.c); if (!actOpen(t.dataset.actteam)) return toast(actOnly(t.dataset.actteam), 'no'); if (c) { actTeamSet(c, t.dataset.actteam, t.value); save(); toast('Group saved', 'ok'); } } });
 document.addEventListener('change', e => { if (e.target.id === 'actdate' && e.target.value) location.hash = '#/activities?a=' + encodeURIComponent(actNow(route().q)) + '&d=' + e.target.value; });
 
@@ -7840,7 +7846,7 @@ function vLogframe(r) {
       ['OP1.4.1', 'Pupils supported in school', 'Today', val(pupils) + `<div class="sub">${Object.entries(byType).map(([t, n]) => esc(t) + ' ' + n).join(' · ')}</div><div class="sub">Holy Family pupils are not in the app.</div>`],
       ['OP1.5.1', 'Clinic consultations', 'Month', src('Clinic register')],
       ['OP1.5.2', 'Plates served per day', 'Month', EAT],
-      ['OP1.6.1', 'Children and youth in coached sport', Q.label, val(kidsOf(sp)) + ' <span class="sub">· enrolled or present, from Activities</span>'],
+      ['OP1.6.1', 'Children and youth in coached sport', Q.label, val(kidsOf(sp)) + ' <span class="sub">· enrolled or present, from Sports attendance</span>'],
       ['OP1.7.1', 'Trainees passing the TEVETA exam (%)', 'Year', src('TEVETA results')]]],
     ['Component 2 - Social enterprises and livelihoods', [
       ['SO2.1', 'Graduates in work (%)', 'Year', src('Yearly phone call to graduates')], ['SO2.2', 'Muchinga businesses still active (%)', 'Quarter', src('Muchinga visit records')],
@@ -12740,7 +12746,7 @@ function tdRegs() {
 function tdWrites() {
   const a = staffAreas(USER), m = thisMonth(), { a: ma, b: mb } = monthCtx(m), mon = fmtMonth(m).split(' ')[0], out = [];
   const plan = team => { const pl = planFor(m, team); return pl.length ? pl.filter(p => planStatus(p).k === 'done').length + ' of ' + pl.length + ' visits of the plan of ' + mon + ' done' : 'No plan of visits for ' + mon + ' yet'; };
-  if (a.includes('Sports')) out.push(tdRow(secDisc('Sports') || pinDisc(''), 'Attendance of the trainings', 'Sports and VET training: mark who came', '#/activities'), tdRow(secDisc('Sports') || pinDisc(''), 'Players', 'Profiles by sport and group', '#/players'), tdRow(secDisc('Sports') || pinDisc(''), 'Reports and case studies', 'Monthly, quarterly, matches, case studies', '#/reports?s=Sports'));
+  if (a.includes('Sports')) out.push(tdRow(secDisc('Sports') || pinDisc(''), 'Attendance of the trainings', 'Mark who came to the training', '#/activities'), tdRow(secDisc('Sports') || pinDisc(''), 'Players', 'Profiles by sport and group', '#/players'), tdRow(secDisc('Sports') || pinDisc(''), 'Reports and case studies', 'Monthly, quarterly, matches, case studies', '#/reports?s=Sports'));
   if (a.includes('Family')) out.push(tdRow(secDisc('Family Section'), 'Record a home visit', plan('Family'), '#/visit/new'));
   if (a.includes('School')) out.push(tdRow(secDisc('School Section'), 'Record a school visit', plan('School'), '#/schoolvisit'));
   if (a.includes('Counseling')) out.push(tdRow(secDisc('Counselling'), 'Record a counselling session', S.sessions.filter(s => inRange(s.date, ma, mb)).length + ' sessions in ' + mon, '#/counseling'));
@@ -14974,7 +14980,7 @@ async function syncAuto() {
    choice on the card: the admin sees and writes as the other person, and what is saved says who entered it.
    The shared database says if it wants Google (ping: signin, client). Then the names and the PIN give way to
    "Sign in with Google": the database checks the token, finds the address in its list (Staff and settings,
-   Gmail address, sent by a site admin) and gives a session of 30 days. The staff link is still needed once on
+   Google addresses, sent by a site admin) and gives a session of 30 days. The staff link is still needed once on
    each device: it holds the key of the lock, which never reaches Google.
    ==================================================================== */
 const GA_KEY = 'cyp-gauth', SESS_KEY = 'cyp-sess', AS_KEY = 'cyp-as', GA_DIRTY = 'cyp-people-dirty', GA_SENT = 'cyp-people-sent', GA_OPEN = 'cyp-gopen', GA_RSENT = 'cyp-roster-sent', GA_SHPC = 'cyp-shared-pc';
@@ -14984,6 +14990,11 @@ function asHad() { AS_HAD = {}; for (const k of SYNC_KEYS) AS_HAD[k] = new Set((
 function gaClient() { return IS_DEMO ? '' : (lsGet(GA_KEY) || ''); }
 function gaOn() { return !!gaClient(); }
 function gaMail(e) { e = String(e || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : ''; }
+/* beta 1.87 (the owner, 23/12: "can we put more than one email account for a user"): the addresses of a person, for instance the Gmail and the one of cicetekelo.org. The first is s.email, the others s.mails; each opens the same profile. The database has one line for each address, with the same staff ID */
+function gaMails(s) { return uniq([s.email].concat(Array.isArray(s.mails) ? s.mails : []).map(gaMail).filter(Boolean)); }
+function gaMailsSet(s, L) { if (L.length) s.email = L[0]; else delete s.email; if (L.length > 1) s.mails = L.slice(1); else delete s.mails; }
+/* the active person who has this address, other than s */
+function gaMailOf(em, s) { return S.staff.find(x => x !== s && x.active && gaMails(x).includes(gaMail(em))) || null; }
 /* a computer can be shared (the office): its sign-in lasts while the browser stays open, as the PIN did before; a phone keeps it 30 days */
 function gaShared() { return !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
 function gaOpen(v) { try { if (v === undefined) return sessionStorage.getItem(GA_OPEN) === '1'; if (v) sessionStorage.setItem(GA_OPEN, '1'); else sessionStorage.removeItem(GA_OPEN); } catch (e) { return true; } }
@@ -14999,15 +15010,15 @@ function gaUser() {
   const act = activeStaff();
   const byId = act.find(x => s.staffId && x.id === s.staffId);
   /* the name of a site admin goes only to a site admin of the database or to the address written on that name: a name taken by mistake never gives the powers of a site admin */
-  const ok = x => !!x && (!isSite(x) || s.site || gaMail(x.email) === s.email);
-  return (ok(byId) ? byId : null) || act.find(x => gaMail(x.email) === s.email) || (s.site && s.pick ? act.find(x => x.id === s.pick) : null) || null;
+  const ok = x => !!x && (!isSite(x) || s.site || gaMails(x).includes(s.email));
+  return (ok(byId) ? byId : null) || act.find(x => gaMails(x).includes(s.email)) || (s.site && s.pick ? act.find(x => x.id === s.pick) : null) || null;
 }
 /* what every call to the database carries */
 function gaBody() { if (!gaOn()) return {}; const s = gaSess(), o = {}; if (s) o.session = s.session; else if (gaPend()) o.pending = UI.gaPend.pending; if (REAL && USER) o.as = USER.id; return o; }
 /* beta 1.68 (the owner, 17/12: "they choose who they are scrolling the staff, then they sign up"): an account not on the list gets a pass of one hour from the database, reads the records and takes a name of the staff once */
 function gaPend() { const p = UI.gaPend; if (p && p.until > Date.now()) return p; if (p) UI.gaPend = null; return null; }
 /* the names a person can take: no Gmail written, not taken on the database, never a site admin (a site admin gets the address from another site admin); an owner of the database takes any */
-function gaFree(taken, owner) { const t = new Set(taken || []); return activeStaff().filter(x => !gaMail(x.email) && !t.has(x.id) && (owner || !isSite(x))).sort((a, b) => a.name.localeCompare(b.name)); }
+function gaFree(taken, owner) { const t = new Set(taken || []); return activeStaff().filter(x => !gaMails(x).length && !t.has(x.id) && (owner || !isSite(x))).sort((a, b) => a.name.localeCompare(b.name)); }
 /* addresses a site admin took off a name: the database refuses them until an address is written again (S.settings.gaOff, shared with the staff list) */
 function gaOff() { return (S.settings && Array.isArray(S.settings.gaOff) ? S.settings.gaOff : []).map(gaMail).filter(Boolean); }
 function gaOffSet(gone, now) { const L = new Set(gaOff()); if (gone && gone !== now) L.add(gone); if (now) L.delete(now); S.settings.gaOff = Array.from(L); }
@@ -15058,7 +15069,7 @@ async function gaProbe() { if (IS_DEMO || !syncCfg() || (typeof navigator !== 'u
    the sign-in page is the list of names; a name opens the Google button. The names come from the device, or from the database for a device with the staff link only */
 function gaNames() {
   const R = UI.gaRoster && UI.gaRoster.length ? UI.gaRoster : activeStaff().map(x => ({ id: x.id, name: x.name, role: x.role || areasText(x), site: isSite(x) }));
-  const t = new Set(UI.gaRosterTaken || []), mine = new Set(activeStaff().filter(x => gaMail(x.email)).map(x => x.id));
+  const t = new Set(UI.gaRosterTaken || []), mine = new Set(activeStaff().filter(x => gaMails(x).length).map(x => x.id));
   return R.map(x => Object.assign({}, x, { has: t.has(x.id) || mine.has(x.id) })).sort((a, b) => a.name.localeCompare(b.name));
 }
 async function gaRosterLoad() {
@@ -15123,8 +15134,8 @@ async function gaGot(resp) {
         const w = UI.gaWho, st = w && activeStaff().find(x => x.id === w.id), p = UI.gaPend;
         if (w && p) { UI.gaBusy = false;
           if (!st) UI.gaErr = w.name + ' is not on this ' + (isPhone() ? 'phone' : 'computer') + ' yet. Choose your name below.';
-          else if (isSite(st)) UI.gaErr = 'A site admin writes the Gmail of ' + st.name + ' in Staff and settings. Ask a site admin.';
-          else if (gaMail(st.email) || (p.taken || []).includes(st.id)) UI.gaErr = st.name + ' has another Google account. Choose your name or ask a site admin.';
+          else if (isSite(st)) UI.gaErr = 'A site admin writes the Google address of ' + st.name + ' in Staff and settings. Ask a site admin.';
+          else if (gaMails(st).length || (p.taken || []).includes(st.id)) UI.gaErr = st.name + ' has another Google account. Choose your name or ask a site admin.';
           else { render(); if (await gaClaim(st.id)) return; UI.gaErr = ''; }
           UI.gaWho = null; render(); return; } } }
     else if (!r.ok) { troubleNote('sync', 'signin ' + r.error); UI.gaErr = r.error === 'not_allowed' ? (r.email || 'This Google account') + ' is not in CYP EDU. Ask a site admin to write this address in Staff and settings.' : r.error === 'key' ? 'This device has an old staff link, so paste the new staff link.' : 'Google did not confirm the account. Try again.'; }
@@ -15147,16 +15158,18 @@ async function gaClaimsIn() {
     const sent = new Set(gaSent().map(x => x.email).concat(gaOff())); let n = 0;
     for (const p of r.people || []) {
       const em = gaMail(p.email), st = S.staff.find(x => x.id === String(p.staffId));
-      if (!em || !p.active || !st || !st.active || isSite(st) || gaMail(st.email) || sent.has(em) || S.staff.some(x => gaMail(x.email) === em)) continue;
+      if (!em || !p.active || !st || !st.active || isSite(st) || gaMails(st).length || sent.has(em) || S.staff.some(x => gaMails(x).includes(em))) continue;
       st.email = em; n++;
     }
     if (n) { save(); if (location.hash.startsWith('#/staff')) render(); }
+    /* a device with a version before 1.87 sends one address for each person: the others go back on the database */
+    const there = new Set((r.people || []).filter(p => p.active).map(p => gaMail(p.email))); if (gaPeople().some(x => x.active && !there.has(x.email))) gaDirty();
   } catch (e) {}
 }
 function gaSent() { try { return JSON.parse(lsGet(GA_SENT) || '[]') || []; } catch (e) { return []; } }
-function gaPeople() { return S.staff.filter(s => gaMail(s.email)).map(s => ({ email: gaMail(s.email), staffId: s.id, site: isSite(s), active: !!s.active })); }
+function gaPeople() { return [].concat(...S.staff.map(s => gaMails(s).map(email => ({ email, staffId: s.id, site: isSite(s), active: !!s.active })))); }
 function gaDirty() { if (gaOn()) lsSet(GA_DIRTY, '1'); }
-const GA_ERR = { email: 'A person in Staff and settings has a wrong Gmail address.', email_taken: 'Two people in Staff and settings have the same Gmail address.', self: 'Write your own Gmail address on your name first.', not_site: 'Only a site admin sends the list of addresses.' };
+const GA_ERR = { email: 'A person in Staff and settings has a wrong Google address.', email_taken: 'Two people in Staff and settings have the same Google address.', self: 'Write your own Google address on your name first.', not_site: 'Only a site admin sends the list of addresses.' };
 async function gaPeoplePush(loud) {
   if (!gaOn() || !gaSess() || REAL || !isSite() || GUEST) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -15169,7 +15182,7 @@ async function gaPeoplePush(loud) {
 async function gaPeopleAuto() { if (!gaOn() || !gaSess() || !isSite() || REAL || GUEST) return; await gaClaimsIn(); if (lsGet(GA_DIRTY) || lsGet(GA_SENT) !== JSON.stringify(gaPeople()) || lsGet(GA_RSENT) !== JSON.stringify(gaRoster())) gaPeoplePush(false); }
 /* the names of the sign-in page, for the devices that have only the staff link (beta 1.68): staff ID, name, role, site admin; no address, nothing of the children */
 function gaRoster() { return activeStaff().map(x => ({ id: x.id, name: x.name, role: x.role || areasText(x), site: isSite(x) })).sort((a, b) => a.id.localeCompare(b.id)); }
-function gaTwins(em) { const n = S.staff.filter(x => x.active && gaMail(x.email) === gaMail(em)).map(x => x.name); return n.length > 1 ? n.join(' and ') + ' have the same Gmail address. Change one of them in Staff and settings.' : GA_ERR.email_taken; }
+function gaTwins(em) { const n = S.staff.filter(x => x.active && gaMails(x).includes(gaMail(em))).map(x => x.name); return n.length > 1 ? n.join(' and ') + ' have the same Google address. Change one of them in Staff and settings.' : GA_ERR.email_taken; }
 
 /* ---------- a site admin enters as another person ---------- */
 function realUser() { return REAL || USER; }
