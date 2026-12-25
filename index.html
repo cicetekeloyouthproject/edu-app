@@ -2815,7 +2815,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.94';
+const VERSION = 'beta 1.94.1';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -15415,7 +15415,7 @@ async function gsiMount(client, got) {
   const el = document.getElementById('gsibtn'); if (!el || el.dataset.on) return; el.dataset.on = '1';
   try {
     await gsiLoad();
-    google.accounts.id.initialize({ client_id: client || gaClient(), callback: got || gaGot, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
+    google.accounts.id.initialize({ client_id: client || gaClient(), callback: got || gaGot, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, ...(got ? { hd: 'cicetekelo.org' } : {}) }); /* hd (beta 1.94.1): without the staff link Google offers the accounts of cicetekelo.org only. Before, the button proposed the Gmail of the phone, which is refused */
     google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: Math.max(200, Math.min(320, el.clientWidth || 320)) });
   } catch (e) { el.innerHTML = '<div class="warn" style="margin:0">Google could not be reached. Check the internet.</div><button class="btn" data-act="garetry">Try again</button>'; delete el.dataset.on; }
 }

@@ -2,7 +2,7 @@
    Newest version first when there is internet, the kept copy when there is none. Change V at every update.
    Beta 1.85 (the owner, 22/12/2026): a phone with signal but no data waited for the internet without end. Now the kept copy opens after
    WAIT (the page) or 1 second (icons, fonts); the download goes on behind it and the next opening has the newest version. */
-const V = 'cyp-edu-95c5dcd1a3';
+const V = 'cyp-edu-202f7d519d';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './fonts/Ubuntu-Medium.woff2', './fonts/Ubuntu-Bold.woff2', './fonts/OpenSans-Regular.woff2', './fonts/OpenSans-SemiBold.woff2', './fonts/OpenSans-Bold.woff2'];
 const WAIT = 4000;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
