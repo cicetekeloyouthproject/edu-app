@@ -2815,7 +2815,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.93';
+const VERSION = 'beta 1.94';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -4557,7 +4557,7 @@ function vHelp() {
   ${secExplain()}
   <section class="card"><h2>Tasks</h2><p style="margin:8px 0 0">A task goes to a person, to several people or to a team, and it stays in their Home until one of them taps Done. The person who gave it and the Education office then see who did it and when.</p></section>
   <section class="card"><h2>Who sees what</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6"><li><b>Health, disabilities and notes of a person:</b> the staff of the person's centre, the staff member who follows the person, the counsellors, the Education office.</li><li><b>Child protection concerns and what is said in counselling:</b> the person who wrote it, the staff member who follows the person, the head of the person's centre, the counsellors, the Education office.</li><li>Everyone else sees "${HIDDEN_TXT}".</li><li>The Education office can tick "Confidential" in Staff and settings for a person who needs to see more.</li><li><b>Access:</b> site admins change the app (staff, PIN, data, shared database); the Education office sees everything, validates the visits and checks the reports; the Administration sees everything and follows tasks and people; the staff of Sports see a shorter file of the child.</li></ul></section>
-  <section class="card"><h2>Where the records are kept</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6"><li>On this phone or computer, so the app works without internet.</li><li>In the shared database, in the Google account of the project, so every phone and computer shows the same records.</li><li>With the lock on (More, Shared database), the phone locks the records before sending them, so Google keeps them without being able to read them. Only a phone opened with the staff link reads them.</li><li>Do not forward the staff link, and when a phone is lost, tell the Education office the same day.</li></ul></section>
+  <section class="card"><h2>Where the records are kept</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6"><li>On this phone or computer, so the app works without internet.</li><li>In the shared database, in the Google account of the project, so every phone and computer shows the same records.</li><li>With the lock on (More, Shared database), the phone locks the records before sending them. The key is in the staff link and in the Google account of the project.</li><li>Do not forward the staff link, and when a phone is lost, tell the Education office the same day.</li></ul></section>
   <div class="grid g2" style="align-items:start">
     <section class="card"><h2>Every day</h2><ol style="margin:10px 0 0;padding-left:18px;line-height:1.6">${li([
       'Open the app, tap your name and sign in with Google.',
@@ -6865,7 +6865,7 @@ function inviteBody() {
   return card || `<section class="card"><h2>Invite the staff</h2><p class="sub" style="margin:0">${!isSite() ? 'Only a site admin sees the link.' : IS_DEMO ? 'The demo has no link: it keeps its invented people on this device.' : 'The link exists once this ' + (isPhone() ? 'phone' : 'computer') + ' is connected to the shared database.'}</p>${isSite() && !IS_DEMO ? '<a class="btn pri" href="#/sync" style="margin-top:12px">Shared database</a>' : ''}</section>`;
 }
 function vInvite() {
-  return `<div class="top"><div><h1>Invite the staff</h1><p class="lead">Send the link, then the PIN, to each person of the staff.</p></div></div>${inviteBody()}`;
+  return `<div class="top"><div><h1>Invite the staff</h1><p class="lead">${gaOn() ? 'The message depends on the account of the person.' : 'Send the link, then the PIN, to each person of the staff.'}</p></div></div>${inviteBody()}`;
 }
 function filtBtn() { return `<button type="button" class="btn mfbtn" data-mact="filters" aria-expanded="${UI.fopen ? 'true' : 'false'}">${UI.fopen ? 'Hide filters' : 'Filters'}</button><button type="button" class="btn mfclear" data-mact="fclear" hidden>${dsIcon('close')}Clear filters</button>`; }
 /* beta 1.78 (the owner, 21/12, after the counsellor: "clear filters for the phone, even what I wrote as a name"): beside Filters, on the phone and on the computer,
@@ -12253,6 +12253,8 @@ const ASK_WORDS = 'the and for with from what when where who why how can not doe
 const ASK_MORE = [
   'Menu: on a computer the pages are in the bar on top, on a phone at the bottom of the screen. More holds the pages that are not in it. Which pages a person sees depends on the work of the person.',
   'Sign in: Google is used in place of the PIN. Tap your name, then sign in with your Google account. The device stays signed in for 30 days. When Google says that the account is not on the list, or the name is taken, ask the Education office.',
+  'New phone or computer: open edu.cicetekelo.org. With a cicetekelo.org account tap Sign in with Google, no staff link is needed. With a Gmail the staff link is needed the first time, and a site admin sends it.',
+  'The CYP EDU icon is not on the phone any more: the records are safe in the shared database. Open edu.cicetekelo.org in Chrome, tap the three dots at the top, then Add to Home screen or Install app. On an iPhone open it in Safari, tap the Share button, then Add to Home Screen.',
   'Sign out: on a phone tap More, then Sign out, or tap your initials on top. On a computer tap your initials on top.',
   'A computer used by several people: tap your initials on top and tick "Computer used by several people". It then asks Google every time the app opens.',
   'Register, marks of Minsundu: Present, Home, Boarding school, Street, Sick. The non-residents of Minsundu have Present, Absent, Street and Sick. Nkwazi has Present, Absent, Sick and Permission. Sports has Present, Absent, Permission and Sick. The computer class also has Still at school.',
@@ -15016,8 +15018,9 @@ function syncCfg() {
 function syncOn() { return !!syncCfg() && !!(S.meta.sync && S.meta.sync.shared); }
 function parseLink(text) { const t = String(text || '').trim(), h = t.indexOf('#c='); if (h >= 0) { try { const o = JSON.parse(unb64u((/^[A-Za-z0-9_-]+/.exec(t.slice(h + 3)) || [''])[0])); /* the whole message may have been copied: only the code after #c= counts */ return o.u && o.k ? Object.assign({ url: o.u, key: o.k }, o.e ? { enc: o.e } : {}) : null; } catch (e) { return null; } } const i = t.indexOf('?'); if (!/^https?:\/\//.test(t) || i < 0) return null; const k = new URLSearchParams(t.slice(i + 1)).get('k'); return k ? { url: t.slice(0, i), key: k } : null; }
 /* ---------- the lock: the records are locked on the device before they leave it ----------
-   The key of the lock travels only inside the staff link, after the # (a browser never sends that part to a server).
-   Google keeps what it receives and cannot read it. In clear stay only what the database needs to give the IDs:
+   The key of the lock travels inside the staff link, after the # (a browser never sends that part to a server). Since beta 1.94 the script of the
+   database has it too, in its properties, and gives it to the work accounts (cypOpen): the Sheet, the file of the records and the backups stay locked,
+   but who manages the Google account of the project can reach the key. In clear stay only what the database needs to give the IDs:
    the ID and the random code of each child, the times, the sizes. Names of staff and of files are not sent. */
 const LOCK_FORMAT = 'cyp-edu-locked', LOCK_FILE = 'locked';
 const LOCK_MSG = { locked: 'This device has no key of the shared database, so paste the new staff link in More, Shared database.', lockkey: 'The key on this device does not open the shared database, so paste the new staff link in More, Shared database.', nolock: 'This browser cannot lock the records, so open the app in Chrome.' };
@@ -15199,7 +15202,7 @@ function vSync() {
     ${SY.state === 'err' && SY.lock ? `<section class="card" style="border:2px solid var(--red)"><h2>${SY.lock === 'nolock' ? 'This browser cannot lock the records' : 'This ' + dev + ' needs the new staff link'}</h2><p class="sub" style="margin:4px 0 10px">${SY.lock === 'nolock' ? 'Open the app in Chrome.' : 'The shared database is locked. The key is in the staff link. Ask the Education office for the new link.'}</p>${SY.lock === 'nolock' ? '<button class="btn" data-sact="now">Try again</button>' : linkAsk('Paste the new staff link')}</section>` : SY.state === 'err' ? `<section class="card" style="border:2px solid var(--red)"><h2>The shared database was replaced</h2><p class="sub" style="margin:4px 0 10px">${txt ? 'Not sent from this ' + dev + ': ' + esc(txt) + '. They are lost if you continue. ' : ''}This ${dev} has to take the new shared database.</p><button class="btn pri" data-sact="load">Use the shared database</button></section>` : ''}
     ${isSite() ? `<details class="card more"><summary>After an import on this ${dev}: replace the shared database</summary><p class="sub" style="margin:8px 0">Use it only when a starter pack or an import was loaded on this ${dev} after the shared database was started. The records of this ${dev} become the shared database and every other device takes them at its next exchange.</p><button class="btn" data-sact="restart">Replace the shared database with the records of this ${dev}</button></details>` : ''}
     ${isSite() && !window.CYP_SYNC && SY.state !== 'err' ? `<details class="card more" id="lockbox"><summary>${lockOn() ? 'Change the key of the lock' : 'Lock the shared database'}</summary>
-      <p class="sub" style="margin:8px 0">${lockOn() ? 'Use this when a phone is lost or a person leaves the project, so the old staff link stops opening the records.' : 'With the lock, each phone and computer locks the records before sending them, so Google keeps them without being able to read them. The key is in the staff link.'}</p>
+      <p class="sub" style="margin:8px 0">${lockOn() ? 'Use this when a phone is lost or a person leaves the project, so the old staff link stops opening the records.' : 'With the lock, each phone and computer locks the records before sending them. The key is in the staff link and in the Google account of the project.'}</p>
       <ol class="sub" style="margin:0 0 10px;padding-left:20px;line-height:1.6"><li>Do it when every phone shows "Up to date": records not sent yet from the other phones are lost.</li><li>After it, send the new staff link to every person (the card "Invite the staff" on this page).</li><li>Keep a copy of the new staff link in a safe place. Without the link, the copy on Google cannot be opened.</li></ol>
       <button class="btn" data-sact="lock">${lockOn() ? 'Change the key' : 'Lock the shared database'}</button></details>` : ''}
     ${isSite() && !window.CYP_SYNC ? `<details class="card more"><summary>Disconnect this ${dev}</summary><p class="sub" style="margin:8px 0">The records stay on this ${dev}, but nothing is sent or received any more.</p><button class="btn danger" data-sact="disconnect">Disconnect</button></details>` : ''}`; }
@@ -15250,7 +15253,7 @@ async function syncAuto() {
    The shared database says if it wants Google (ping: signin, client). Then the names and the PIN give way to
    "Sign in with Google": the database checks the token, finds the address in its list (Staff and settings,
    Google addresses, sent by a site admin) and gives a session of 30 days. The staff link is still needed once on
-   each device: it holds the key of the lock, which never reaches Google.
+   each device, except for the accounts of cicetekelo.org (beta 1.94, openCard).
    ==================================================================== */
 const GA_KEY = 'cyp-gauth', SESS_KEY = 'cyp-sess', AS_KEY = 'cyp-as', GA_DIRTY = 'cyp-people-dirty', GA_SENT = 'cyp-people-sent', GA_OPEN = 'cyp-gopen', GA_RSENT = 'cyp-roster-sent', GA_SHPC = 'cyp-shared-pc';
 let REAL = null; /* the site admin who entered as USER; null when USER is the person signed in */
@@ -15380,18 +15383,39 @@ function vGoPick(s) {
   return vGoClaim(s.email, UI.gaTaken || [], true); /* an owner of the database with no name yet takes it like everyone */
 }
 async function gaLoad() { if (UI.gaLoading) return; UI.gaLoading = true; try { await syncLoad(); UI.gaErr = ''; USER = gaUser(); if (USER) gaIn(); } catch (e) { UI.gaErr = 'The records could not be loaded. Check the internet, then try again.'; troubleNote('sync', 'signin ' + 'load ' + String(e && e.message || e)); } UI.gaLoading = false; render(); }
-function gaIn() { guestOut(); lsSet(USER_KEY, USER.id); lsSet(LAST_KEY, USER.id); UI.loginAll = false; if (!location.hash || location.hash === '#/') location.hash = '#/home'; if (syncOn()) setTimeout(syncNow, 0); }
+function gaIn() { guestOut(); lsSet(USER_KEY, USER.id); lsSet(LAST_KEY, USER.id); UI.loginAll = false; if (!location.hash || location.hash === '#/') location.hash = '#/home'; if (syncOn()) setTimeout(syncNow, 0); setTimeout(bridgeNewBand, 0); }
+
+/* ---------- a device with nothing on it: the work account in the place of the staff link (beta 1.94) ----------
+   The owner, 25/12/2026: "I open CYP EDU from CYP Home and it asks for the staff link: when you are signed in there with the work account that is enough, no?".
+   The address of the database and the client ID of Google are not secret: the database answers only to an account of cicetekelo.org that is on the staff list (cypOpen) */
+const OPEN_AT = { url: 'https://script.google.com/macros/s/AKfycby-cbjo2nbKSCQfBKyTb1JHJGzuIN9lz8K62mUX2WdQdO3ilVGHilNKKugaA3sod4qM/exec', client: '166150307011-am73tt7tuchl77ncu0dhl92jom7v6lm9.apps.googleusercontent.com' };
+function openAt() { return window.CYP_OPEN_AT /* tests */ || (location.origin + '/' === BRIDGE_NEW ? OPEN_AT : null); } /* Google shows its button only on this address */
+function openCard() {
+  setTimeout(() => gsiMount(openAt().client, openGot), 0);
+  const off = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return `<div class="card gabox" id="opencard"><h1>Sign in</h1><p class="lead">Use your cicetekelo.org account.</p>${UI.gaBusy ? '<p class="lead" id="gabusy">Signing in…</p>' : '<div id="gsibtn" class="gsibtn"></div>'}${off ? '<div class="warn" style="margin:0">No internet. Connect this ' + (isPhone() ? 'phone' : 'computer') + ' to sign in.</div>' : ''}${UI.gaErr ? `<div class="warn" id="gaerr" style="margin:0">${esc(UI.gaErr)}</div>` : ''}</div>`;
+}
+async function openGot(resp) {
+  const at = openAt(); UI.gaBusy = true; UI.gaErr = ''; render();
+  try {
+    const r = await syncPost({ action: 'open', idToken: resp && resp.credential }, { url: at.url });
+    if (r.ok) { lsSet('cyp-sync', JSON.stringify({ url: at.url, key: r.key, enc: r.lock })); lsSet(GA_KEY, at.client); gaSet({ session: r.session, email: r.email, staffId: r.staffId, site: !!r.site, until: r.until }); } /* the page that follows loads the records (vGoPick) */
+    else { troubleNote('sync', 'open ' + r.error); UI.linkOpen = r.error !== 'google'; const who = r.email || 'This Google account';
+      UI.gaErr = r.error === 'google' ? 'Google did not confirm the account. Try again.' : r.error === 'not_work' ? who + ' is not a cicetekelo.org account. It needs the staff link the first time.' : r.error === 'not_allowed' ? who + ' is not in CYP EDU yet. Ask a site admin to write this address on your name in Staff and settings.' : 'This does not work now. Try again later or use the staff link.'; }
+  } catch (e) { UI.gaErr = 'No connection to the shared database. Try again.'; troubleNote('sync', 'open ' + String(e && e.message || e)); }
+  UI.gaBusy = false; render();
+}
 
 function gsiLoad() {
   if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
   if (!gsiLoad.p) gsiLoad.p = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = () => { gsiLoad.p = null; rej(new Error('gsi')); }; document.head.appendChild(s); });
   return gsiLoad.p;
 }
-async function gsiMount() {
+async function gsiMount(client, got) {
   const el = document.getElementById('gsibtn'); if (!el || el.dataset.on) return; el.dataset.on = '1';
   try {
     await gsiLoad();
-    google.accounts.id.initialize({ client_id: gaClient(), callback: gaGot, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
+    google.accounts.id.initialize({ client_id: client || gaClient(), callback: got || gaGot, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
     google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: Math.max(200, Math.min(320, el.clientWidth || 320)) });
   } catch (e) { el.innerHTML = '<div class="warn" style="margin:0">Google could not be reached. Check the internet.</div><button class="btn" data-act="garetry">Try again</button>'; delete el.dataset.on; }
 }
@@ -15424,6 +15448,8 @@ async function gaClaimsIn() {
   if (!isSite() || REAL || Date.now() - (gaClaimsIn.t || 0) < 120000) return; gaClaimsIn.t = Date.now();
   try {
     const r = await syncPost({ action: 'people_get' }); if (!r.ok) return;
+    /* beta 1.94: the work accounts open the app with no staff link, so the database needs the key of the lock. It comes from here, once, and again after the key is changed */
+    const cfg = syncCfg(); if (r.open === false && lockOn(cfg)) await syncPost({ action: 'open_put', lock: cfg.enc });
     const sent = new Set(gaSent().map(x => x.email).concat(gaOff())); let n = 0;
     for (const p of r.people || []) {
       const em = gaMail(p.email), st = S.staff.find(x => x.id === String(p.staffId));
@@ -15499,7 +15525,7 @@ document.addEventListener('click', e => {
   if (act === 'asenter') { e.preventDefault(); asEnter(b.dataset.id); }
   else if (act === 'asback') { e.preventDefault(); asBack(); }
   else if (act === 'gaload') { e.preventDefault(); UI.gaErr = ''; render(); }
-  else if (act === 'garetry') { e.preventDefault(); const el = document.getElementById('gsibtn'); if (el) { el.innerHTML = ''; gsiMount(); } }
+  else if (act === 'garetry') { e.preventDefault(); const el = document.getElementById('gsibtn'); if (el) { el.innerHTML = ''; if (syncCfg()) gsiMount(); else gsiMount(openAt().client, openGot); } }
   else if (act === 'gaclaim') { e.preventDefault(); gaClaim(b.dataset.id); }
   else if (act === 'gawho') { e.preventDefault(); const x = gaNames().find(n => n.id === b.dataset.id); if (x) { UI.gaWho = x; UI.gaErr = ''; render(); window.scrollTo(0, 0); } }
   else if (act === 'gawhoout') { e.preventDefault(); UI.gaWho = null; UI.gaErr = ''; render(); }
@@ -15568,7 +15594,7 @@ function installWhere() {
 }
 function installCard(home) {
   if (!IS_WEB || isInstalled()) return '';
-  if (home && (lsGet('cyp-install-hide') === '1' || lsGet('cyp-installed') === '1')) return '';
+  if (home && (lsGet('cyp-install-hide') === '1' || lsGet('cyp-installed') === '1' && !_installEvt)) return ''; /* Chrome offers it: the icon is not there any more */
   /* Chrome and Edge offer the installation only while the app is not installed: no offer, no card on Home */
   if (home && installKind() === 'chromium' && !_installEvt) return '';
   const dev = isPhone() ? 'phone' : 'computer', done = lsGet('cyp-installed') === '1' || (installKind() === 'chromium' && !_installEvt);
@@ -15598,8 +15624,8 @@ function vConnect() {
   return `<div class="login">
     <div>${brandMark()}<p class="lead" style="margin-top:10px">Cicetekelo Youth Project · Education Department</p></div>
     ${cfg ? `<div class="card" style="width:100%;max-width:420px">${UI.syncMsg ? `<div class="warn" style="margin:0 0 10px">${UI.syncMsg}</div>` : ''}${st && !st.ok ? `<p class="sub">The shared database does not answer. Check the connection of this ${isPhone() ? 'phone' : 'computer'}.</p><button class="btn pri" data-wact="retry" style="width:100%">Try again</button>` : st && st.ok && !st.hasSnapshot ? `<p class="sub">The shared database is empty. The Education office starts it once, from the computer that holds the records today.</p><button class="btn" data-wact="retry" style="width:100%">Try again</button>` : '<p class="sub" style="margin:0"><b>Loading the records…</b><br>The first time takes about a minute. Keep this page open.</p>'}</div>`
-      : linkAsk()}
-    <p class="sub" style="max-width:420px">The names of the people are on this ${isPhone() ? 'phone' : 'computer'} only after the link is opened and the staff PIN typed.</p>
+      : openAt() ? openCard() + `<div style="width:100%;max-width:420px">${fold('linkfold', 'I have the staff link', linkAsk('Use the staff link'), '', !!UI.linkOpen)}</div>` : linkAsk()}
+    <p class="sub" style="max-width:420px">The names of the people are on this ${isPhone() ? 'phone' : 'computer'} only after ${openAt() ? 'you sign in' : 'the link is opened and the staff PIN typed'}.</p>
   </div>`;
 }
 document.addEventListener('click', async e => {
@@ -15608,7 +15634,7 @@ document.addEventListener('click', async e => {
   if (act === 'copytext') { const el = document.getElementById(b.dataset.src), t = el ? el.value : ''; try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (x) { if (el) { el.select(); document.execCommand('copy'); toast('Copied'); } } return; }
   if (act === 'offseen') { lsSet('cyp-offline-seen', '1'); render(); return; }
   if (act === 'installhide') { lsSet('cyp-install-hide', '1'); render(); return; }
-  if (act === 'install' && _installEvt) { _installEvt.prompt(); try { await _installEvt.userChoice; } catch (x) {} _installEvt = null; render(); }
+  if (act === 'install' && _installEvt) { _installEvt.prompt(); try { const c = await _installEvt.userChoice; if (c && c.outcome === 'accepted' && !UI.iconDone) UI.iconDone = 'wait'; } catch (x) {} _installEvt = null; render(); bridgeNewBand(); }
   else if (act === 'retry') { UI.syncPing = null; UI.syncMsg = ''; render(); syncAuto(); }
   else if (act === 'linkpaste') { let t = ''; try { t = await navigator.clipboard.readText(); } catch (x) { return toast('The phone did not give the copied link. Paste it in the box.', 'no'); } if (!parseLink(t)) return toast('What you copied is not the staff link. Copy the link from the message.', 'no'); FORMS.synclink({ link: t }); }
   else if (act === 'copylink') { const t = staffLink(appUrl()); try { await navigator.clipboard.writeText(t); toast('Link copied'); } catch (x) { const i = document.getElementById('stafflink'); if (i) { i.select(); document.execCommand('copy'); toast('Link copied'); } } }
@@ -15616,12 +15642,15 @@ document.addEventListener('click', async e => {
 });
 FORMS.appurl = function (o) { const u = String(o.appUrl || '').trim(); if (u && !/^https:\/\//.test(u)) return toast('The address must start with https://', 'no'); S.settings.appUrl = u; save(); toast('Saved', 'ok'); render(); };
 function inviteText(link) { return ['CYP EDU, the app of the Education Department.', '', '1. Open this link on your phone or computer, with internet:', link, '', '2. Keep it on the phone or computer.', 'iPhone: Share button, then Add to Home Screen. If the app asks for the link, copy the link above and tap Paste the link.', 'Android: three dots, then Install app.', 'Computer with Chrome or Edge: icon at the right of the address bar, then Install.', 'Mac with Safari: File, then Add to Dock.', '', '3. Tap your name and type the PIN. The PIN comes in another message.', '', 'Do not forward this link, because it opens the records of the people.'].join('\n'); }
+/* beta 1.94: for a cicetekelo.org account written on the name in Staff and settings */
+function inviteWork() { return ['CYP EDU, the app of the Education Department.', '', '1. Open ' + BRIDGE_NEW + ' on your phone or computer, with internet.', '', '2. Tap Sign in with Google and choose your cicetekelo.org account.', '', '3. Keep it on the phone or computer.', 'iPhone: Share button, then Add to Home Screen.', 'Android: three dots, then Install app.', 'Computer with Chrome or Edge: icon at the right of the address bar, then Install.'].join('\n'); }
 function pinText() { return 'CYP EDU PIN: ' + pinValue(); }
 function staffLinkCard() {
   if (!isSite() || !syncOn()) return '';
   const url = appUrl(), link = staffLink(url);
   const send = (id, txt, mail) => `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-wact="copytext" data-src="${id}">Copy</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a>${mail ? `<a class="btn" href="mailto:?subject=${encodeURIComponent('CYP EDU')}&body=${encodeURIComponent(txt)}">Email</a>` : ''}</div>`;
-  return `<section class="card"><h2>Invite the staff</h2>
+  return `${gaOn() ? `<section class="card"><h2>With a cicetekelo.org account</h2><p class="sub" style="margin:4px 0 10px">These people need no staff link. Write the address on their name in Staff and settings, then send this.</p>
+      <label class="f"><span>The message</span><textarea class="in" id="invwork" rows="11" readonly onclick="this.select()">${esc(inviteWork())}</textarea></label>${send('invwork', inviteWork(), true)}</section>` : ''}<section class="card"><h2>${gaOn() ? 'With a Gmail account' : 'Invite the staff'}</h2>
     ${link ? `<p class="sub" style="margin:4px 0 10px">Send the link first, then the PIN, to staff only.</p>
       <label class="f"><span>1. The link</span><textarea class="in" id="invmsg" rows="13" readonly onclick="this.select()">${esc(inviteText(link))}</textarea></label>${send('invmsg', inviteText(link), true)}
       <label class="f" style="margin-top:14px"><span>2. The PIN</span><input class="in" id="invpin" readonly value="${esc(pinText())}" onclick="this.select()"></label>${send('invpin', pinText(), false)}`
@@ -15631,9 +15660,9 @@ function staffLinkCard() {
 /* a new staff link tapped while the app is open: the page does not load again, so the link is read here.
    Only when this device has no working link: an old address in the history must not replace a link that works. */
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#c=') || IS_DEMO) return; const c = parseLink(location.hash); if (!c || linkCode(c) === linkCode()) return; if (syncOn() && !SY.lock) return; FORMS.synclink({ link: location.hash }); });
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; const c = document.getElementById('installcard'); if (c) c.outerHTML = installCard(c.dataset.home === '1'); else if (USER && route().path === 'home') render(); });
-window.addEventListener('appinstalled', () => { _installEvt = null; lsSet('cyp-installed', '1'); if (USER) render(); });
-if (IS_WEB && isInstalled()) lsSet('cyp-installed', '1');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; const c = document.getElementById('installcard'); if (c) c.outerHTML = installCard(c.dataset.home === '1'); else if (USER && route().path === 'home') render(); bridgeNewBand(); });
+window.addEventListener('appinstalled', () => { _installEvt = null; lsSet('cyp-installed', '1'); UI.iconDone = 'now'; if (USER) render(); bridgeNewBand(); });
+if (IS_WEB && isInstalled() && !location.hash.startsWith('#m=') && !bridgeOldIcon()) lsSet('cyp-installed', '1');
 if (IS_WEB && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -15709,18 +15738,35 @@ function bridgeIn() {
     keep('cyp-gauth', o.g); keep('cyp-shared-pc', o.p); keep('cyp-user', o.u); keep('cyp-last', o.l); keep('cyp-draft', o.d); keep('cyp-visit-drafts', o.v);
     if (o.s && !lsGet('cyp-sess')) { lsSet('cyp-sess', o.s); try { sessionStorage.setItem('cyp-gopen', '1'); } catch (e) {} }
     lsSet('cyp-moved', '1');
+    if (isInstalled()) { lsSet('cyp-installed', null); try { sessionStorage.setItem('cyp-oldicon', '1'); } catch (e) {} } /* the window of the old icon: the new one is not on the device yet */
   }
   try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (e) { location.hash = '#/home'; }
   return true;
 }
-/* once on the new address: a band that says to make the icon again */
+/* Beta 1.94 (the owner, 25/12/2026: "some say that the app disappears from the device"). On Android the old icon opens the new address inside its own window:
+   the app looked installed there, and the band said to remove the old icon, the only one on the phone. Now the band first helps to put the new icon,
+   and speaks of the old one only when the app was opened from the new icon. The mark is of the window: the old icon passes from the old address each time */
+function bridgeOldIcon() { try { return sessionStorage.getItem('cyp-oldicon') === '1'; } catch (e) { return false; } }
+/* on the new address: how to have its icon. On a phone also when Chrome offers the installation, so the icon is not there (who removed it finds the button here) */
 function bridgeNewBand() {
-  if (lsGet('cyp-moved') !== '1' || document.getElementById('movedband')) return;
+  const was = document.getElementById('movedband'), moved = lsGet('cyp-moved') === '1', oldIcon = bridgeOldIcon(), offer = !!_installEvt && (isPhone() || oldIcon);
+  if (was) was.remove();
+  if (!/now|wait/.test(UI.iconDone) && !moved && !(offer && USER && lsGet('cyp-install-hide') !== '1')) return;
+  const dev = isPhone() ? 'phone' : 'computer', isNew = 'This is the new address of CYP EDU. ';
+  const text = UI.iconDone === 'wait' ? 'Chrome is putting the CYP EDU icon on this ' + dev + '. Wait about one minute.'
+    : UI.iconDone === 'now' ? 'The CYP EDU icon is on this ' + dev + '. ' + installWhere()
+    : isInstalled() && !oldIcon ? 'This is the new icon of CYP EDU. If this ' + dev + ' has another CYP EDU icon, that one is old and you can remove it.'
+    : offer ? (moved ? isNew + 'Put the new icon on this ' : 'Put the CYP EDU icon on this ') + dev + '.'
+    : isPhone() ? isNew + 'Put the new icon on this phone. ' + installHow()
+    : oldIcon ? isNew + 'Put the new icon on this computer. Open edu.cicetekelo.org in Chrome. ' + installHow()
+    : isNew + 'Save it in the bookmarks of the browser.';
   const b = document.createElement('div'); b.id = 'movedband'; b.setAttribute('role', 'status');
-  b.innerHTML = '<span>This is the new address of CYP EDU. ' + (isInstalled() ? 'Remove the old icon from the phone.' : isPhone() ? 'Add it to the Home screen and remove the old icon.' : 'Save it in the bookmarks of the browser.') + '</span><button type="button" class="btn sm" data-mv="ok">OK</button>';
+  b.innerHTML = '<span>' + text + '</span>' + (offer && !UI.iconDone ? '<button type="button" class="btn sm pri" data-wact="install">Install</button><button type="button" class="btn sm" data-mv="later">Not now</button>' : '<button type="button" class="btn sm" data-mv="ok">OK</button>');
   document.body.prepend(b);
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mv="ok"]'); if (!b) return; lsSet('cyp-moved', null); const m = document.getElementById('movedband'); if (m) m.remove(); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mv]'); if (!b) return;
+  if (UI.iconDone === 'now') UI.iconDone = 'seen'; /* the new icon, once opened, says what to do with the old one */ else { lsSet('cyp-moved', null); if (b.dataset.mv === 'later') lsSet('cyp-install-hide', '1'); }
+  const m = document.getElementById('movedband'); if (m) m.remove(); }, true);
 
 </script>
 </body>
