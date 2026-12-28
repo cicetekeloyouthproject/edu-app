@@ -2801,6 +2801,11 @@ a.actday__b{border:2px solid currentColor}
 .binrow__b{flex:none;display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end;max-width:50%}
 @media (max-width:899.98px){.binfil{grid-template-columns:minmax(0,1fr)}
   .binrow{flex-wrap:wrap}.binrow__w{flex-basis:calc(100% - 60px)}.binrow__b{flex:1 1 100%;max-width:none;justify-content:flex-start;padding-left:calc(48px + var(--space-3))}.binrow__b .btn{min-height:var(--touch-min)}.binrow__w .cname{display:inline-block;padding:11px 0;margin:-11px 0}}
+/* ===== beta 1.95 (28/12): Boys and Girls on the registers. Beside the search it takes no line of its own: on a phone the search row keeps one height, so what stays on top while the list moves is measured as before */
+.sxbar{display:flex;gap:var(--space-2);align-items:stretch}.sxbar .qsearch{flex:1 1 0;min-width:0}.sxbar .sxseg{flex:none;width:auto;flex-wrap:nowrap;align-items:center}.sxseg a{white-space:nowrap}
+@media (max-width:899.98px){
+  .sxbar .sxseg{height:var(--q-search);padding:0;gap:0}.sxbar .sxseg a{flex:none!important;min-width:var(--touch-min);padding:0 var(--space-2)}
+}
 
 
 </style>
@@ -2815,7 +2820,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.94.1';
+const VERSION = 'beta 1.95';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -4329,8 +4334,9 @@ function attKids(q, plain) {
   const day = S.attendance[d] || {};
   const term = (UI.attq || '').trim().toLowerCase();
   const cls = ownReg(centre) && ownReg(centre).classes;
+  const bg = q.get('sx') ? sxNow(q, sxPool(centre)) : ''; /* beta 1.95: Boys or Girls */
   return attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp)
-    && (!sec || c.section === sec)
+    && (!sec || c.section === sec) && (!bg || c.sex === bg)
     && (centre === 'Skills' ? !q.get('cl') || skCourse(c) === q.get('cl') : cls ? !q.get('cl') || ccClass(c) === q.get('cl') : centre === 'Minsundu' || ((centre !== 'Nkwazi' || nkzKeep(c, q)) && (!q.get('gr') || String(c.grade) === q.get('gr'))))
     && (!only || (only === 'unmarked' ? day[attKey(c, centre)] == null : day[attKey(c, centre)] === only))
     && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))
@@ -4372,7 +4378,7 @@ function vAttendance0(r) {
   if (ownReg(centre) && q.get('names') === '1' && !GUEST && regLead(centre)) return vRegNames(centre);
   const own = ownReg(centre);
   const d = q.get('d') || today(), grp = attGrp(q, centre), mode = attMode(q), month = mode === 'month', quick = mode === 'quick';
-  const all = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp));
+  const bg = q.get('sx') ? sxNow(q, sxPool(centre)) : '', all = attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, grp) && (!bg || c.sex === bg));
   const day = S.attendance[d] || {};
   const mk = c => day[attKey(c, centre)];
   const cnt = k => all.filter(c => mk(c) === k).length;
@@ -4391,7 +4397,7 @@ function vAttendance0(r) {
     ${centre === 'Minsundu' || own ? attMarks(centre, grp).map(k => tile(k, cnt(k), ATT_L[k])).join('') : tile('P', cnt('P'), 'Present') + tile('A', cnt('A'), 'Absent') + tile('S', cnt('S') + cnt('E'), 'Sick or with permission')}${tile('unmarked', notDone, 'Not marked yet')}
   </div>`}
   <div class="attctl">
-    ${ph ? `<div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg(centre)}<p class="sec" style="margin:0">Another group, day or view</p>` : quick ? `<details class="qctl" open><summary>Change group, day or view</summary>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${own ? (own.classes || own.home ? '' : regNamesBtn(centre)) : `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${l} · ${S.children.filter(c => isCurrent(c) && attIn(c, centre, k)).length}</a>`).join('')}</div>`}
+    ${ph ? `<div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sec" style="margin:0">Another register</p>${centreSeg(centre)}<p class="sec" style="margin:0">Another group, day or view</p>` : quick ? `<details class="qctl" open><summary>Change group, day or view</summary>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${own ? (own.classes || own.home ? '' : regNamesBtn(centre)) : `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${l} · ${S.children.filter(c => isCurrent(c) && attIn(c, centre, k)).length}</a>`).join('')}</div>`}${quick ? '' : sxAtt(q, centre)}
     <input class="in" type="date" value="${d}" max="${today()}" data-filter="d" style="width:auto" aria-label="Another day">
     <div class="seg" role="group" aria-label="How to mark"><a href="#" data-q="av=quick" class="${quick ? 'on' : ''}">Quick marking</a><a href="#" data-q="av=day" class="${mode === 'day' ? 'on' : ''}">Full list</a><a href="#" data-q="av=month" class="${month ? 'on' : ''}">Month register</a></div>${RF_CENTRES.includes(centre) && !GUEST && (regTake(centre) || seesOverview()) ? `<a class="btn" id="rflink" href="#/regfix?c=${esc(centre)}">Check the register</a>` : ''}${binLink(binOfReg(centre))}</div>${ph ? '</div>' : quick ? '</details>' : ''}</div>
   ${centre === 'Nkwazi' && !quick ? nkzSchoolSeg(q) : ''}
@@ -5384,7 +5390,7 @@ function luigiReportHtml(a, b, label) {
 }
 
 /* ---------- attendance: centre switch and the Luigi monthly sheets ---------- */
-function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || regKeeps(k) || seesOverview())).map(k => `<a ${centre === 'Sports' ? `href="#/attendance?c=${k}"` : 'href="#" data-q="c=' + k + '&g=&only=&sec=&gr=&sg="'} class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${centre === 'Sports' ? '<a href="#/activities" class="on" aria-current="page">Sports</a>' : (typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
+function centreSeg(centre) { return `<div class="seg regbar" role="group" aria-label="Register">${CENTRES.concat(['School', 'Literacy', 'Skills', 'Class']).filter(k => (regTake(k) || attRead(k)) && (!ownReg(k) || centre === k || regKids(k).length || regKeeps(k) || seesOverview())).map(k => `<a ${centre === 'Sports' ? `href="#/attendance?c=${k}"` : 'href="#" data-q="c=' + k + '&g=&only=&sec=&gr=&sg=&sx="'} class="${centre === k ? 'on' : ''}">${CENTRE_LABEL[k]}</a>`).join('')}${centre === 'Sports' ? '<a href="#/activities" class="on" aria-current="page">Sports</a>' : (typeof regOnly === 'function' && regOnly()) || !(seesOverview() || sportsList().some(sp => sportOpen(sp))) ? '' : '<a href="#/activities?v=month">Sports</a>'}</div>`; }
 /* attIn is in nkwazi.js: a child is on the list of every centre he or she comes to */
 /* the three month grids of Luigi: one sheet each, one tap marks, a second tap clears */
 const L_MODE = { centre: { type: 'Drop-in', mark: 'C', total: 'Days in centre', tap: 'came to the centre', met: 'At the centre this month' }, day: { type: 'Day outreach', mark: 'S', total: 'Days on the street', tap: 'met on the street', met: 'Met on the street this month' }, night: { type: 'Night outreach', mark: 'S', total: 'Nights on the street', tap: 'slept on the street', met: 'Met at night this month' } };
@@ -5446,10 +5452,12 @@ function luigiStaffHtml(d, sh) {
     <div class="fs two" style="margin-top:8px"><label class="f">Places and facts of the day<textarea class="in" rows="2" data-lnote="${sh.k}" data-lf="notes" data-d="${d}" placeholder="Where you went, what happened">${esc(s ? s.notes || '' : '')}</textarea></label>
     <label class="f">Findings (your assessment)<textarea class="in" rows="2" data-lnote="${sh.k}" data-lf="findings" data-d="${d}" placeholder="New faces, changes, risks and what to do next">${esc(s ? s.findings || '' : '')}</textarea></label></div>${s && !GUEST ? `<p style="margin:10px 0 0"><button type="button" class="btn sm danger" data-dact="clearsheet" data-k="${sh.k}" data-d="${d}">Cancel this sheet</button></p>` : ''}</details>`;
 }
+/* beta 1.95: Boys and Girls among the filters of the Luigi, on the daily sheet, the months and the whole year */
+function lSxSel(q) { return `<label class="f">Boys or girls<select class="in" data-filter="sx">${opt([{ v: 'M', l: 'Boys' }, { v: 'F', l: 'Girls' }], q.get('sx'), 'All')}</select></label>`; }
 function luigiKids(m, mode) {
-  const map = luigiMonthMap(m, mode), cat = route().q.get('lcat') || '', term = (UI.lattq || '').trim().toLowerCase(), seen = route().q.get('lseen') === '1';
+  const map = luigiMonthMap(m, mode), cat = route().q.get('lcat') || '', bg = route().q.get('sx') || '', term = (UI.lattq || '').trim().toLowerCase(), seen = route().q.get('lseen') === '1';
   const kids = S.children.filter(c => c.section === 'Luigi' && (c.status !== 'Closed' || map[c.id])
-    && (!cat || (c.streetCat || '') === cat) && (!seen || map[c.id]) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname, c.compound].join(' '), term)))
+    && (!cat || (c.streetCat || '') === cat) && (!bg || c.sex === bg) && (!seen || map[c.id]) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname, c.compound].join(' '), term)))
     .sort((x, y) => (!!map[y.id] - !!map[x.id]) || bySurname(x, y));
   return { kids, map };
 }
@@ -5513,10 +5521,10 @@ function luigiSumData(year) {
 /* the rows of the summary, with the filters and the order chosen on the page */
 function luigiSumRows(year) {
   const q = route().q, { st, kids } = luigiSumData(year), term = (UI.lattq || '').trim().toLowerCase();
-  const cat = q.get('fcat') || '', num = k => q.get(k) || '', fg = q.get('fg') || '', fl = q.get('fl') || '', mNow = today().slice(0, 7);
+  const cat = q.get('fcat') || '', bg = q.get('sx') || '', num = k => q.get(k) || '', fg = q.get('fg') || '', fl = q.get('fl') || '', mNow = today().slice(0, 7);
   const okNum = (v, f) => !f || (f === '0' ? !v : f === '1' ? v >= 1 : f === '5' ? v >= 5 : f === '10' ? v >= 10 : true);
   let rows = kids.filter(c => (c.status !== 'Closed' || st[c.id]) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))).map(c => ({ c, r: st[c.id] || { c: 0, s: 0, n: 0, last: '' } })).map(x => Object.assign(x, { gone: x.r.last ? daysBetween(x.r.last, today()) : null }));
-  rows = rows.filter(x => (!cat || (cat === 'none' ? !x.c.streetCat : x.c.streetCat === cat)) && okNum(x.r.c, num('fc')) && okNum(x.r.s, num('fs')) && okNum(x.r.n, num('fn'))
+  rows = rows.filter(x => (!cat || (cat === 'none' ? !x.c.streetCat : x.c.streetCat === cat)) && (!bg || x.c.sex === bg) && okNum(x.r.c, num('fc')) && okNum(x.r.s, num('fs')) && okNum(x.r.n, num('fn'))
     && (!fg || (fg === 'never' ? x.gone == null : fg === 'lt7' ? x.gone != null && x.gone < 7 : fg === '7' ? x.gone != null && x.gone >= 7 : fg === '30' ? x.gone != null && x.gone >= 30 : true))
     && (!fl || (fl === 'never' ? !x.r.last : fl === 'month' ? x.r.last.slice(0, 7) === mNow : fl === 'before' ? !!x.r.last && x.r.last.slice(0, 7) < mNow : true)));
   const so = q.get('lso') || 'gone', dir = (q.get('lsd') || 'desc') === 'asc' ? 1 : -1;
@@ -5530,17 +5538,17 @@ function luigiSummary(year) {
   const so = q.get('lso') || 'gone', sd = q.get('lsd') || 'desc';
   const th = (key, label, n) => `<th class="${n ? 'n' : ''}"><a href="#" class="sortth" data-q="lso=${key}&lsd=${so === key && sd === 'desc' ? 'asc' : 'desc'}" title="Sort by this column">${label}${so === key ? (sd === 'asc' ? ' ▲' : ' ▼') : ''}</a></th>`;
   const nOpt = [{ v: '1', l: '1 or more' }, { v: '5', l: '5 or more' }, { v: '10', l: '10 or more' }, { v: '0', l: 'None' }];
-  const any = ['fcat', 'fc', 'fs', 'fn', 'fl', 'fg'].some(x => q.get(x));
+  const any = ['fcat', 'sx', 'fc', 'fs', 'fn', 'fl', 'fg'].some(x => q.get(x));
   return `<div class="grid g6">${k(lu.length, 'People on record')}${k(lu.filter(c => c.status !== 'Closed').length, 'In town now')}${k(lu.filter(c => c.streetCat === 'A').length, 'A · sleeps on the street')}${k(lu.filter(c => c.streetCat === 'B').length, 'B · street connected')}${k(Object.values(st).filter(r => r.c).length, 'Came to the centre in ' + year)}${k(Object.values(st).filter(r => r.n).length, 'Met at night in ' + year)}</div>
-  <div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:repeat(6,1fr);margin-top:16px">
-    <label class="f">Situation<select class="in" data-filter="fcat">${opt([{ v: 'A', l: 'A · sleeps on the street' }, { v: 'B', l: 'B · street connected' }, { v: 'none', l: 'Not written' }], q.get('fcat'), 'All')}</select></label>${filtBtn()}
+  <div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:repeat(7,1fr);margin-top:16px">
+    <label class="f">Situation<select class="in" data-filter="fcat">${opt([{ v: 'A', l: 'A · sleeps on the street' }, { v: 'B', l: 'B · street connected' }, { v: 'none', l: 'Not written' }], q.get('fcat'), 'All')}</select></label>${filtBtn()}${lSxSel(q)}
     <label class="f">Days in centre<select class="in" data-filter="fc">${opt(nOpt, q.get('fc'), 'Any')}</select></label>
     <label class="f">Days met on the street<select class="in" data-filter="fs">${opt(nOpt, q.get('fs'), 'Any')}</select></label>
     <label class="f">Nights on the street<select class="in" data-filter="fn">${opt(nOpt, q.get('fn'), 'Any')}</select></label>
     <label class="f">Last met<select class="in" data-filter="fl">${opt([{ v: 'month', l: 'This month' }, { v: 'before', l: 'Before this month' }, { v: 'never', l: 'Never in ' + year }], q.get('fl'), 'Any time')}</select></label>
     <label class="f">Days not met<select class="in" data-filter="fg">${opt([{ v: 'lt7', l: 'Less than 7' }, { v: '7', l: '7 or more' }, { v: '30', l: '30 or more' }, { v: 'never', l: 'Never met' }], q.get('fg'), 'Any')}</select></label>
   </div>
-  <div class="card" style="padding:6px 8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 4px;align-items:center"><span class="sub"><b>${rows.length}</b> of ${total} people shown${any ? ' · <a href="#" data-q="fcat=&fc=&fs=&fn=&fl=&fg=">clear the filters</a>' : ''} · tap a title to sort</span><button class="btn sm" data-act="xl" data-k="lsum">Export in Excel</button></div><div class="tw"><table id="lsumtable"><thead><tr>${th('name', 'Name')}${th('cat', 'Situation')}${th('c', 'Days in centre', 1)}${th('s', 'Days met on the street', 1)}${th('n', 'Nights on the street', 1)}${th('last', 'Last met')}${th('gone', 'Days not met', 1)}</tr></thead><tbody>
+  <div class="card" style="padding:6px 8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 4px;align-items:center"><span class="sub"><b>${rows.length}</b> of ${total} people shown${any ? ' · <a href="#" data-q="fcat=&sx=&fc=&fs=&fn=&fl=&fg=">clear the filters</a>' : ''} · tap a title to sort</span><button class="btn sm" data-act="xl" data-k="lsum">Export in Excel</button></div><div class="tw"><table id="lsumtable"><thead><tr>${th('name', 'Name')}${th('cat', 'Situation')}${th('c', 'Days in centre', 1)}${th('s', 'Days met on the street', 1)}${th('n', 'Nights on the street', 1)}${th('last', 'Last met')}${th('gone', 'Days not met', 1)}</tr></thead><tbody>
   ${rows.map(({ c, r, gone }) => `<tr><td>${kidLink(c)}<div class="sub">ID ${esc(kidId(c))}${c.status === 'Closed' ? ' · ' + esc(c.closeReason || 'closed') : ''}</div></td><td>${esc(c.streetCat || '')}</td><td class="n">${r.c || ''}</td><td class="n">${r.s || ''}</td><td class="n">${r.n || ''}</td><td>${esc(fmtDate(r.last))}</td><td class="n" style="${gone >= 30 ? 'color:var(--red);font-weight:700' : gone >= 7 ? 'color:var(--red)' : ''}">${gone == null ? 'never' : gone}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No person matches these filters.</td></tr>'}
   </tbody></table></div></div>`;
 }
@@ -5550,9 +5558,9 @@ function luigiDayAll(d) {
   return { sets, any, all: S.children.filter(c => (c.section === 'Luigi' && c.status !== 'Closed') || any(c.id)) };
 }
 function luigiDayList(d, k) {
-  const sh = lSheet(k), q = route().q, cat = q.get('lcat') || '', only = q.get('lonly') || '', term = (UI.lattq || '').trim().toLowerCase(), { sets, all } = luigiDayAll(d);
+  const sh = lSheet(k), q = route().q, cat = q.get('lcat') || '', bg = q.get('sx') || '', only = q.get('lonly') || '', term = (UI.lattq || '').trim().toLowerCase(), { sets, all } = luigiDayAll(d);
   const on = c => sets[sh.k].has(String(c.id));
-  const kids = all.filter(c => (!cat || c.streetCat === cat) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname, c.compound].join(' '), term))
+  const kids = all.filter(c => (!cat || c.streetCat === cat) && (!bg || c.sex === bg) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname, c.compound].join(' '), term))
     && (!only || (only === 'on') === on(c))).sort((x, y) => (on(y) - on(x)) || bySurname(x, y));
   const nOn = kids.filter(on).length, sep = t => `<tr class="gsep"><td colspan="3">${t}</td></tr>`;
   if (!kids.length) return '<p class="empty">No person with this name. To add a new person, use the box above.</p>';
@@ -5587,6 +5595,7 @@ function vLuigiAtt(r) {
   const tabs = `<div class="seg">${[['centre', 'Drop-in centre monthly view', 'Centre: month'], ['day', 'Day outreach monthly view', 'Day: month'], ['night', 'Night outreach monthly view', 'Night: month'], ['today', 'Daily sheet', 'Daily'], ['sum', 'Whole year', 'Year']].map(([k, l, s]) => `<a href="#" data-q="lt=${k}" class="${tab === k ? 'on' : ''}"><span class="dlong">${l}</span><span class="dshort">${s}</span></a>`).join('')}</div>`;
   const search = `<label class="f"><span class="flab">Find a name</span><input class="in" id="lattsearch" placeholder="Name, nickname, ID or place" value="${esc(UI.lattq || '')}"></label>`;
   const catSel = `<label class="f">Street situation<select class="in" data-filter="lcat">${opt([{ v: 'A', l: 'A · sleeps on the street' }, { v: 'B', l: 'B · street connected' }], q.get('lcat'), 'All')}</select></label>`;
+  const sxSel = lSxSel(q);
   let body, filters, when, week = '';
   if (tab === 'today') {
     const sh = lSheet(q.get('ls')), { sets, any, all } = luigiDayAll(d), only = q.get('lonly') || '';
@@ -5598,7 +5607,7 @@ function vLuigiAtt(r) {
     body = `<div class="card" style="border-top:4px solid ${sh.color}">
       <div class="lhead" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><h2>${esc(sh.label)} · ${esc(fmtDate(d))}</h2><button class="btn sm" data-lact="xlday" data-d="${d}">Export in Excel</button></div>
       ${luigiStaffHtml(d, sh)}
-      <div class="filters fold lfilt frow${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr;margin:12px 0 6px;display:grid;gap:10px">${search}${filtBtn()}${catSel}<label class="f">Show<select class="in" data-filter="lonly">${opt([{ v: 'on', l: 'Only: ' + sh.mark.toLowerCase() }, { v: 'off', l: 'Only people not marked' }], only, 'Everyone')}</select></label></div>
+      <div class="filters fold lfilt frow${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr 1fr;margin:12px 0 6px;display:grid;gap:10px">${search}${filtBtn()}${catSel}${sxSel}<label class="f">Show<select class="in" data-filter="lonly">${opt([{ v: 'on', l: 'Only: ' + sh.mark.toLowerCase() }, { v: 'off', l: 'Only people not marked' }], only, 'Everyone')}</select></label></div>
       <div class="qcount lcount" id="lcount" role="status" aria-live="polite">${luigiDayCount(d, sh)}</div>
       <div id="lattBody">${luigiDayList(d, sh.k)}</div>
       <div class="lfin">${UI.lDone && UI.lDone.d === d && UI.lDone.k === sh.k ? `<a class="btn pri" href="#/home">Back to Today</a>` : `<button type="button" class="btn pri" data-lact="lfinish" data-d="${d}" data-sheet="${sh.k}">Finish the sheet</button>`}</div></div>
@@ -5616,12 +5625,12 @@ function vLuigiAtt(r) {
       week = lWeekBar(mon);
       filters = `<p class="sec lsheetsl" style="margin:0" id="lsheetsl">Choose the sheet</p><div class="grid g3 lmsheets" id="lmsheets" role="group" aria-labelledby="lsheetsl">${L_SHEETS.map(tile).join('')}</div>`;
       body = `<div class="card lwcard" style="border-top:4px solid ${lSheet(L_SHEET_OF[lMode(tab)]).color}">
-      <div class="filters fold lfilt frow${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr;display:grid;gap:10px">${search}${filtBtn()}${catSel}<label class="f">Show<select class="in" data-filter="lseen">${opt([{ v: '1', l: 'Only people marked this month' }], q.get('lseen'), 'All people in town')}</select></label></div>
+      <div class="filters fold lfilt frow${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr 1fr;display:grid;gap:10px">${search}${filtBtn()}${catSel}${sxSel}<label class="f">Show<select class="in" data-filter="lseen">${opt([{ v: '1', l: 'Only people marked this month' }], q.get('lseen'), 'All people in town')}</select></label></div>
       <p class="sub lwhint">Tap a box to mark <b class="lc ${T.mark}">${T.mark}</b>, tap again to clear.</p>
       <div id="lattBody">${luigiWeek(m, mon, tab)}</div>
       <div class="lwend"><span class="sub"><b class="lc ${T.mark}">${T.mark}</b> ${T.tap}. Small letters mark another sheet of the same day: c centre, d day outreach, n night outreach. Tap a day on top to open its sheet.</span><button class="btn sm" data-lact="xlmonth">Export ${esc(mName)} in Excel</button></div></div>`;
     } else {
-    filters = `<div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr">${search}${filtBtn()}${catSel}<label class="f">Show<select class="in" data-filter="lseen">${opt([{ v: '1', l: 'Only people marked this month' }], q.get('lseen'), 'All people in town')}</select></label></div>`;
+    filters = `<div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:2fr 1fr 1fr 1fr">${search}${filtBtn()}${catSel}${sxSel}<label class="f">Show<select class="in" data-filter="lseen">${opt([{ v: '1', l: 'Only people marked this month' }], q.get('lseen'), 'All people in town')}</select></label></div>`;
     const hint1 = `Tap a cell: <b class="lc ${T.mark}" style="padding:1px 6px">${T.mark}</b> ${T.tap}. Tap again to clear. ${seen.length} of ${kids.length} people marked this month (${sexText(seen)}; A ${seen.filter(c => c.streetCat === 'A').length} · B ${seen.filter(c => c.streetCat === 'B').length}).`;
     const hint2 = 'Small letters mark another sheet of the same day: c centre, d day outreach, n night outreach. Tap a day to open its sheet.', xl = '<button class="btn sm" data-lact="xlmonth">Export in Excel</button>';
     body = `<div class="card" style="padding:6px 8px">
@@ -6875,7 +6884,7 @@ const FSEARCH = { search: 'q', attsearch: 'attq', plsearch: 'plq', ccsearch: 'cc
 const FKEEP = ['c', 'm', 'd', 'w', 'av', 'lt', 'lm', 's', 'p', 'tab', 'v', 'a', 'cl', 'y', 'tm', 'vt'];
 function fclearKeys() {
   const ks = new Set(); document.querySelectorAll('[data-filter]').forEach(x => ks.add(x.dataset.filter)); document.querySelectorAll('.filters [data-fk]').forEach(x => ks.add(x.dataset.fk)); /* beta 1.83: a filter of several values says its key, because p is kept on the other pages */
-  document.querySelectorAll('.filters [data-q], .csort [data-q], .chint [data-q], .abaseg [data-q]').forEach(a => String(a.dataset.q || '').split('&').forEach(kv => { const k = kv.split('=')[0]; if (k && !FKEEP.includes(k)) ks.add(k); }));
+  document.querySelectorAll('.filters [data-q], .csort [data-q], .chint [data-q], .abaseg [data-q], .sxseg [data-q]').forEach(a => String(a.dataset.q || '').split('&').forEach(kv => { const k = kv.split('=')[0]; if (k && !FKEEP.includes(k)) ks.add(k); }));
   return Array.from(ks);
 }
 const FDEF = { status: 'open', cs: 'name' };
@@ -7336,6 +7345,22 @@ function nkzFilters(q) {
     <label class="f">Class<select class="in" data-filter="gr">${opt(grades.map(g => ({ v: g, l: /^\d+$/.test(g) ? 'Grade ' + g : g })), q.get('gr'), 'All classes')}</select></label>`;
 }
 
+/* beta 1.95 (the owner, 28/12: "in the attendances there is no filter boys and girls, put it"): one row of three choices, All, Boys, Girls (sx = M or F), on every register.
+   Beside the search where the names are tapped (quick marking, the day of a sport), beside the groups on the full list and the month, a list in the filters of Luigi.
+   A register that holds only boys or only girls (Minsundu, the literacy class) does not show it, and there sx takes nobody out. */
+function sxBoth(L) { return L.some(c => c.sex === 'M') && L.some(c => c.sex === 'F'); }
+function sxNow(q, L) { const v = q.get('sx'); return (v === 'M' || v === 'F') && sxBoth(L) ? v : ''; }
+/* pool: everyone of the register, says if the row is there; L: the people counted, null for no numbers (a phone beside the search) */
+function sxSeg(q, pool, L) {
+  if (!sxBoth(pool)) return ''; const v = sxNow(q, pool), n = k => L ? ' · ' + (k ? L.filter(c => c.sex === k) : L).length : '';
+  return `<div class="seg sxseg" role="group" aria-label="Boys or girls">${[['', 'All'], ['M', 'Boys'], ['F', 'Girls']].map(([k, l]) => `<a href="#" data-q="sx=${k}" class="${v === k ? 'on' : ''}"${v === k ? ' aria-current="true"' : ''}>${l}${n(k)}</a>`).join('')}</div>`;
+}
+function sxPool(centre) { return attPool(centre).filter(c => isCurrent(c) && attIn(c, centre, 'All')); }
+/* the register of a centre: the numbers follow the group, the school and the class chosen */
+function sxAtt(q, centre, plain) { const q2 = new URLSearchParams(q.toString()); q2.delete('sx'); return sxSeg(q, sxPool(centre), plain ? null : attQuickBase(q2)); }
+/* the search with the row beside it */
+function sxBar(input, seg) { return seg ? `<div class="sxbar">${input}${seg}</div>` : input; }
+
 /* ---------- wording: the English used in the Zambian reports of the project ---------- */
 const WORDS = [[/Counseling/g, 'Counselling'], [/counseling/g, 'counselling'], [/\bCounselor/g, 'Counsellor'], [/\bcounselor/g, 'counsellor'], [/\bEnrollment/g, 'Enrolment'], [/\benrollment/g, 'enrolment']];
 function zmText(t) { for (const [a, b] of WORDS) t = t.replace(a, b); return t; }
@@ -7451,7 +7476,7 @@ function attQuick(q, centre, grp, d) {
   else if (ownReg(centre) && ownReg(centre).classes) chips = [['', 'All classes']].concat(ccClassOpts().map(x => [x, x])).map(([v, l]) => `<a href="#" data-q="cl=${esc(v)}" class="${(q.get('cl') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join('');
   else if (centre !== 'Minsundu') { const pool = centre === 'Nkwazi' ? all.filter(c => nkzKeep(c, q)) : all, grades = uniq(pool.map(c => c.grade).filter(Boolean).map(String)).sort((x, y) => gradeSort(x) - gradeSort(y)); chips = [['', 'All classes']].concat(grades.map(g => [g, /^\d+$/.test(g) ? 'Grade ' + g : g])).map(([v, l]) => `<a href="#" data-q="gr=${esc(v)}" class="${(q.get('gr') || '') === v ? 'on' : ''}">${esc(l)}</a>`).join(''); }
   else chips = attGroups(centre).map(([v, l]) => `<a href="#" data-q="g=${v}" class="${grp === v ? 'on' : ''}">${l}</a>`).join('');
-  return `<div class="qtop qtop--att"><input class="in qsearch" id="attsearch" type="search" autocomplete="off" placeholder="Type a name, tap it" aria-label="Find a name" value="${esc(UI.attq || '')}">
+  return `<div class="qtop qtop--att">${sxBar(`<input class="in qsearch" id="attsearch" type="search" autocomplete="off" placeholder="Type a name, tap it" aria-label="Find a name" value="${esc(UI.attq || '')}">`, sxAtt(q, centre, isPhone()))}
     ${centre === 'Nkwazi' ? `<div class="qchips qchips--sg" role="group" aria-label="School">${nkzSgLinks(q)}</div><div class="qchips qchips--sg qchips--fr" role="group" aria-label="Came from">${nkzFrLinks(q)}</div>` : ''}<div class="qchips">${chips}</div>
     <div id="qstat">${attQuickStat(q, centre, grp, d)}</div></div>
   <div class="card" style="padding:0 8px"><div id="attTable">${attQuickList(q)}</div></div>
@@ -7466,7 +7491,7 @@ function attQuickStat(q, centre, grp, d) {
     <div class="seg" role="group" aria-label="Everyone or only who is still to mark"><a href="#" data-q="qt=" class="${left ? '' : 'on'}">Everyone · ${base.length}</a><a href="#" data-q="qt=left" class="${left ? 'on' : ''}">To mark · ${todo}</a></div>${attDoneBox(q, centre, d)}`;
 }
 /* the names tapped on this page stay in the list until the page changes: on a slow phone a name that goes away looks like a tap that was lost */
-function qJust(q, centre, d) { const k = [centre, q.get('g') || '', q.get('gr') || '', q.get('sg') || '', q.get('fr') || '', d, q.get('qt') || ''].join('|'); if (!UI.qJust || UI.qJust.k !== k) UI.qJust = { k, ids: new Set() }; return UI.qJust.ids; }
+function qJust(q, centre, d) { const k = [centre, q.get('g') || '', q.get('gr') || '', q.get('sg') || '', q.get('fr') || '', q.get('sx') || '', d, q.get('qt') || ''].join('|'); if (!UI.qJust || UI.qJust.k !== k) UI.qJust = { k, ids: new Set() }; return UI.qJust.ids; }
 /* a phone (beta 1.15): when the last name of a register is marked the page says so, with the count, and offers the next register of the person's centres
    still to take today. The work goes from one register to the next without passing by the Home; after the last one, back to Today.
    It is part of the count on top of the list, which stays in sight while the list scrolls and is drawn again at every mark */
@@ -7486,7 +7511,7 @@ function attQuickList(q) {
   const all = attKids(q2, true), left = q.get('qt') === 'left';
   const keep = qJust(q, centre, d);
   const kids = term || !left ? all : all.filter(c => { const key = attKey(c, centre); return day[key] == null || keep.has(key); });
-  if (!kids.length) return `<p class="empty">${term ? 'No person with this name on this list.' : left ? 'Everyone on this list is marked.' : ownReg(centre) ? (ownReg(centre).classes && q.get('cl') ? 'No student in ' + esc(q.get('cl')) + ' yet.' : 'No student on this register yet.') : 'No person on this list.'}</p>${ownReg(centre) && !ownReg(centre).classes && !term && !left ? `<p style="margin:0 0 12px">${regNamesBtn(centre)}</p>` : ''}`;
+  if (!kids.length) return `<p class="empty">${term ? 'No person with this name on this list.' : left ? 'Everyone on this list is marked.' : ownReg(centre) && !sxNow(q, sxPool(centre)) ? (ownReg(centre).classes && q.get('cl') ? 'No student in ' + esc(q.get('cl')) + ' yet.' : 'No student on this register yet.') : 'No person on this list.'}</p>${ownReg(centre) && !ownReg(centre).classes && !term && !left ? `<p style="margin:0 0 12px">${regNamesBtn(centre)}</p>` : ''}`;
   const rows = kids.map(c => attQuickRow(c, centre, d, day)).join('');
   return rows + `<div id="qrestbox">${attQuickRest(q, centre, d)}</div>`;
 }
@@ -7764,11 +7789,16 @@ function actFind(term) { return S.children.filter(c => c.status !== 'Closed' && 
 /* the coach sees the health conditions of the child under the name (the head of Sports, 24/11) */
 function healthLine(c) { const t = [c.medical, c.disabilities].map(x => String(x || '').trim()).filter(x => x && !/^(none|no|nil|good|fine|n\/?a|-|\.)$/i.test(x)).join(' · '); /* "Good" or "None" is not a health condition */ return t && seesConditions(c) ? `<small class="hline">${dsIcon('alert')}Health: ${esc(t.length > 90 ? t.slice(0, 90) + '…' : t)}</small>` : ''; }
 function actRowHead(c) { return `${avatar(c, 44)}<span class="qn"><b>${esc(listName(c))}</b><small>${esc((inProject(c) ? c.section : 'Externals') + ' · ID ' + c.id)}</small>${healthLine(c)}</span>`; }
+/* beta 1.95: Boys and Girls on the register of a sport */
+function actPlayers(a) { return S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a)); }
+function actSx(q, a) { return q.get('sx') ? sxNow(q, actPlayers(a)) : ''; }
+function actSxSeg(q, a, plain) { const L = actPlayers(a), tm = q.get('g') || '', set = tm ? actTrainOf(a, tm) : null; return sxSeg(q, L, plain ? null : set ? L.filter(c => set.includes(actTeamOf(c, a))) : L); }
 function actList(q) {
   const a = actNow(q), d = q.get('d') || today(), day = S.attendance[d] || {}, term = (UI.actq || '').trim().toLowerCase();
   const tm = q.get('g') || '', sport = actIsSport(a), set = tm ? actTrainOf(a, tm) : null;
   /* beta 1.58: the register of a sport lists its players. Somebody new comes in from Add a player, which looks in the shared database first */
-  let kids = sport ? S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a) && (term.length >= 2 ? wordsIn(fullName(c) + ' ' + (c.nickname || ''), term) : !set || set.includes(actTeamOf(c, a))))
+  const sx = sport ? actSx(q, a) : '';
+  let kids = sport ? S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a) && (term.length >= 2 ? wordsIn(fullName(c) + ' ' + (c.nickname || ''), term) : (!set || set.includes(actTeamOf(c, a))) && (!sx || c.sex === sx)))
     : term.length >= 2 ? actFind(term) : S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a) && (!tm || actTeamOf(c, a) === tm));
   kids = kids.slice().sort(bySurname);
   if (sport) return actSportRows(a, d, kids, term);
@@ -7789,17 +7819,17 @@ function vActivities(r) {
   const acts0 = (sport && can ? `<a class="btn sm" href="#/players/new?a=${encodeURIComponent(a)}">Add a player</a><a class="btn sm" href="#/players/out?a=${encodeURIComponent(a)}&from=att">Remove a player</a>` : '') + (sport ? binLink('sp:' + a, 'sm') : '') + xl, acts = ph ? `<div class="placts placts--sm">${acts0}</div>` : acts0;
   const head = ph ? `<div class="top attop"><div><h1>${title}</h1></div>${attMoreBtn()}</div>
   <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}>${regs ? `<p class="sec" style="margin:0">Another register</p>${regs}` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>${actDayInput(d) + viewSeg}${acts}</div></div>${view === 'day' ? actDayBar(d) : ''}` : `<div class="top"><div><h1>${title}</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${tabs}${acts}</div></div>${regs}`;
-  const search = `<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a name" value="${esc(UI.actq || '')}">`;
+  const search = sxBar(`<input class="in qsearch" id="actsearch" type="search" autocomplete="off" placeholder="Type a name" aria-label="Find a name" value="${esc(UI.actq || '')}">`, sport ? actSxSeg(q, a, ph) : '');
   const refs = referTeamBox('Sports');
   const tm = q.get('g') || '', T = sport ? actTrainGroups(a) : actTeams(a), inG = x => { const set = sport ? actTrainOf(a, x) : [x]; return open.filter(c => actOf(c).includes(a) && set.includes(actTeamOf(c, a))).length; };
   const gl = x => sport ? actTrainLabel(a, x) : x;
-  const chip1 = x => `<a href="#" data-q="a=${esc(x)}&g=" class="${x === a ? 'on' : ''}">${esc(x)} · ${enr(x)}</a>`;
+  const chip1 = x => `<a href="#" data-q="a=${esc(x)}&g=&sx=" class="${x === a ? 'on' : ''}">${esc(x)} · ${enr(x)}</a>`;
   const gchips = T ? `<a href="#" data-q="g=" class="${tm ? '' : 'on'}">All groups</a>${T.map(x => `<a href="#" data-q="g=${esc(x)}" class="${tm === x ? 'on' : ''}">${esc(gl(x))} · ${inG(x)}</a>`).join('')}` : '';
   const chips = ph ? `<div class="qchips" role="group" aria-label="Sport">${actSports().map(chip1).join('')}</div>` + (T ? `<div class="qchips" role="group" aria-label="${esc(a)} groups" style="margin-top:8px">${gchips}</div>` : '') : `<div class="qchips" role="group" aria-label="Sport">${actSports().map(chip1).join('')}</div>`
     + (T ? `<p class="sec" style="margin:6px 0 4px">${esc(a)} groups</p><div class="qchips">${gchips}</div>` : '')
     + viewSeg;
   const closed = can ? '' : `<div class="note" id="actclosed">${sport ? `Only the ${esc(a.toLowerCase())} coaches take this register.` : 'Only the people of the centres and of the skills training take this register.'} You can read it.</div>`;
-  if (view === 'month') { const mm = q.get('m') || thisMonth(); return head + refs + chips + closed + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="sub">${sport ? 'Tap a cell to change it. ✓ present, X absent, P permission, S sick, then empty.' : 'Tap a cell: P = present. Tap again to clear.'}</span>${monthPicker(mm)}</div><section class="card" style="padding:6px">${actGrid(a, mm, tm)}</section>`; }
+  if (view === 'month') { const mm = q.get('m') || thisMonth(); return head + refs + chips + closed + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="sub">${sport ? 'Tap a cell to change it. ✓ present, X absent, P permission, S sick, then empty.' : 'Tap a cell: P = present. Tap again to clear.'}</span>${sport ? actSxSeg(q, a) : ''}${monthPicker(mm)}</div><section class="card" style="padding:6px">${actGrid(a, mm, tm, sport ? actSx(q, a) : '')}</section>`; }
   const days = Object.keys(S.attendance).filter(x => x.slice(0, 7) === m && Object.keys(S.attendance[x]).some(k => k.endsWith(suf))).length;
   const mk = uniq(actIds(a, m + '-01', monthEnd(m)).map(id => child(id)).filter(Boolean));
   return head + refs + chips + (ph ? '' : `<div class="actdayl">${actDayBar(d)}${actDayInput(d)}</div>`) + closed + (sport && can ? actAbsentBox(a) : '') + `
@@ -7810,11 +7840,11 @@ function actCountLine(a, d) { const day = S.attendance[d] || {}, suf = '@act:' +
   if (actIsSport(a)) return `<b class="actd${d === today() ? '' : ' actd--old'}">${esc(actDayShort(d))}</b> <b>${n('P')}</b> present · ${n('A')} absent · ${n('E')} permission · ${n('S')} sick · ${Math.max(0, enr - V.length)} to mark`;
   return `<b>${esc(a)}</b> · ${esc(fmtDate(d))} · <b>${n('P')}</b> present of ${enr}`; }
 /* the month of a discipline as a grid, as for Luigi (comment of 24/11): one row per child, one column per day. A sport goes through its four marks at each tap */
-function actGrid(a, m, tm) {
+function actGrid(a, m, tm, sx) {
   const suf = '@act:' + a, n = Number(monthEnd(m).slice(8)), days = []; for (let i = 1; i <= n; i++) days.push(m + '-' + String(i).padStart(2, '0'));
   const ids = new Set(actIds(a, m + '-01', monthEnd(m))); S.children.forEach(c => { if (c.status !== 'Closed' && actOf(c).includes(a)) ids.add(String(c.id)); });
   const set = tm ? (actIsSport(a) ? actTrainOf(a, tm) : [tm]) : null;
-  const kids = Array.from(ids).map(id => child(id)).filter(c => c && (!set || set.includes(actTeamOf(c, a)))).sort(bySurname);
+  const kids = Array.from(ids).map(id => child(id)).filter(c => c && (!set || set.includes(actTeamOf(c, a))) && (!sx || c.sex === sx)).sort(bySurname);
   if (!kids.length) return `<p class="empty">Nobody in this group.</p>`;
   const wd = d => new Date(d + 'T00:00:00').getDay(), T = today(), sh = v => v === 'P' && !actIsSport(a) ? 'P' : (ATT_SHOW[v] || '');
   const head = `<tr><th class="lname">Name</th>${days.map(d => `<th class="${[0, 6].includes(wd(d)) ? 'we' : ''}${d === T ? ' td' : ''}">${'SMTWTFS'[wd(d)]}<br>${Number(d.slice(8))}</th>`).join('')}<th>Days</th></tr>`;
@@ -10339,13 +10369,13 @@ function actSportRow(c, a, d, day) {
     <div class="att qmarks n4" role="group" aria-label="Mark of ${esc(fullName(c))}">${marks}</div></div>`;
 }
 function actRestBox(a, d) {
-  const q = route().q, tm = q.get('g') || '', set = tm ? actTrainOf(a, tm) : null, day = S.attendance[d] || {};
-  const left = (UI.actq || '').trim() || !actOpen(a) ? 0 : S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a) && (!set || set.includes(actTeamOf(c, a))) && day[c.id + '@act:' + a] == null).length;
+  const q = route().q, tm = q.get('g') || '', set = tm ? actTrainOf(a, tm) : null, day = S.attendance[d] || {}, sx = actSx(q, a);
+  const left = (UI.actq || '').trim() || !actOpen(a) ? 0 : S.children.filter(c => c.status !== 'Closed' && actOf(c).includes(a) && (!sx || c.sex === sx) && (!set || set.includes(actTeamOf(c, a))) && day[c.id + '@act:' + a] == null).length;
   return left ? `<div class="qrest" id="actrest"><p class="sub" style="margin:0">${left} not marked yet.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-spx="rest" data-v="A" data-a="${esc(a)}" data-d="${d}">The others are absent</button><button class="btn" data-spx="rest" data-v="P" data-a="${esc(a)}" data-d="${d}">The others are present</button></div></div>` : '<span id="actrest" hidden></span>';
 }
 function actSportRows(a, d, kids, term) {
   const day = S.attendance[d] || {}, add = actOpen(a) ? `<a class="btn" href="#/players/new?a=${encodeURIComponent(a)}${term.length >= 2 ? '&n=' + encodeURIComponent(UI.actq.trim()) : ''}">Add a player</a>` : '';
-  if (!kids.length) return `<p class="empty">${term.length >= 2 ? 'No ' + esc(a.toLowerCase()) + ' player with this name.' : 'No player in this group yet.'}</p>${add ? `<p style="margin:0 0 12px">${add}</p>` : ''}`;
+  if (!kids.length) return `<p class="empty">${term.length >= 2 ? 'No ' + esc(a.toLowerCase()) + ' player with this name.' : actSx(route().q, a) ? 'No player here with these filters.' : 'No player in this group yet.'}</p>${add ? `<p style="margin:0 0 12px">${add}</p>` : ''}`;
   return kids.map(c => actSportRow(c, a, d, day)).join('') + actRestBox(a, d);
 }
 
@@ -10398,8 +10428,8 @@ function spAbsentLine(lines) {
 document.addEventListener('click', e => {
   const b = e.target.closest ? e.target.closest('[data-spx]') : null; if (!b || !USER || GUEST) return; const act = b.dataset.spx;
   if (act === 'rest') { e.preventDefault(); const a = b.dataset.a, d = b.dataset.d, v = b.dataset.v; if (!actOpen(a)) return toast(actOnly(a), 'no');
-    const q = route().q, tm = q.get('g') || '', set = tm ? actTrainOf(a, tm) : null; S.attendance[d] = S.attendance[d] || {}; let n = 0;
-    for (const c of S.children) { if (c.status === 'Closed' || !actOf(c).includes(a) || (set && !set.includes(actTeamOf(c, a)))) continue; const k = c.id + '@act:' + a; if (S.attendance[d][k] != null) continue; touchAtt(d, k); S.attendance[d][k] = v; n++; }
+    const q = route().q, tm = q.get('g') || '', set = tm ? actTrainOf(a, tm) : null, sx = actSx(q, a); S.attendance[d] = S.attendance[d] || {}; let n = 0;
+    for (const c of S.children) { if (c.status === 'Closed' || !actOf(c).includes(a) || (sx && c.sex !== sx) || (set && !set.includes(actTeamOf(c, a)))) continue; const k = c.id + '@act:' + a; if (S.attendance[d][k] != null) continue; touchAtt(d, k); S.attendance[d][k] = v; n++; }
     save(); toast(n + (v === 'A' ? ' marked absent' : ' marked present'), 'ok'); return render(); }
   if (act === 'out') { e.preventDefault(); const c = child(b.dataset.id), a = b.dataset.a; if (!c) return; if (!actOpen(a)) return toast(actOnly(a), 'no');
     return askBox({ title: 'Remove ' + fullName(c) + ' from ' + a.toLowerCase() + '?', body: 'The file stays in People, with the trainings and the profile of the player.', why: true, whyLabel: 'Why the player leaves', ok: 'Remove from ' + a.toLowerCase(), keep: 'Back' }).then(v => { if (v == null) return;
@@ -12259,6 +12289,7 @@ const ASK_MORE = [
   'A computer used by several people: tap your initials on top and tick "Computer used by several people". It then asks Google every time the app opens.',
   'Register, marks of Minsundu: Present, Home, Boarding school, Street, Sick. The non-residents of Minsundu have Present, Absent, Street and Sick. Nkwazi has Present, Absent, Sick and Permission. Sports has Present, Absent, Permission and Sick. The computer class also has Still at school.',
   'Register: there is no mark for a person who comes late. Mark Present.',
+  'Register of boys only or girls only: tap Boys or Girls. On a phone they are beside the search, in the Luigi under Filters. The names, "The others are present" and the Excel file of the centre follow the choice. A register that has only boys does not show them.',
   'Register of another day: tap Before and After beside the date. On a phone the other registers and the month are behind Change, beside the title. The register of a centre is marked only by the people who work in that centre; the others read the attendance in the file of the person, in the part Attendance.',
   'Register: a mistake is changed by tapping the right mark on the row of the person. After the report of the month is sent, the records of that month are closed: ask the Education office.',
   'Luigi: the daily sheet is in Attendance. Tap a name to tick it, Undo takes back the last tap, then tap Finish the sheet. It can be changed after.',
