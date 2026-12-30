@@ -223,6 +223,7 @@ details.card.more>summary{cursor:pointer}
   .who{gap:6px}.av{width:32px;height:32px}
   .nav{display:none}
   .mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid var(--line2);z-index:8;padding-bottom:env(safe-area-inset-bottom)}
+  .mnav6{grid-template-columns:repeat(6,1fr)}
   .mnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none}
   .mnav a.on{color:var(--pri2);box-shadow:inset 0 3px 0 var(--pri)}
   .mnav i{font-style:normal;background:var(--red);color:#FFFFFF;border-radius:9px;padding:0 5px;font-size:12px}
@@ -767,6 +768,8 @@ body .hdmein .asm .asmback:hover{background:#FFE7A3}
 .rf-ro{grid-column:1/-1;margin:0}
 @media (max-width:760px){.rfrow{grid-template-columns:minmax(0,1fr)}.rf-f{max-width:none;flex:1 1 40%}.rf-sn{flex:1 1 100%;max-width:none}.rf-gr{flex:1 1 30%;max-width:none}.rf-save .btn{flex:1 1 40%}}
 .rfrow [hidden],.rfrow[hidden]{display:none!important}
+/* beta 1.99: Check the register of the pupils, the button on top of Pupils by school (a phone) and the choice of the school */
+.rfpup{display:flex;justify-content:center;margin:0 0 10px}.rfbar .rfsch{flex:0 1 280px;min-width:0}@media (max-width:760px){.rfbar .rfsch{flex:1 1 100%}}
 @media (min-width:900px){.main form.rfrow{max-width:none!important}}.rf-f{max-width:220px}.rfrow .rf-f:first-child{flex-basis:150px}
 /* beta 1.75: To check on Check the register */
 .rfchk{background:var(--surface,#fff);border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:12px;margin:0 0 10px}
@@ -2850,7 +2853,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.98';
+const VERSION = 'beta 1.99';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -2937,7 +2940,7 @@ document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') r
 document.addEventListener('keydown', e => { const tr = e.target.closest && e.target.closest('tr[data-href]'); if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(tr.dataset.href); } });
 new MutationObserver(() => { for (const tr of document.querySelectorAll('tr[data-href]:not([tabindex])')) { tr.tabIndex = 0; tr.setAttribute('role', 'link'); } }).observe(document.documentElement, { childList: true, subtree: true });
 /* a message after an action. Saved: check, two short vibrations. Refused: alert, one long vibration, and it stays longer. Messages pile up in one place and do not cover each other (beta 1.13) */
-function toast(msg, kind) { if (kind === 'ok') { vib(VIB.ok); troubleSaved(); } else if (kind === 'no') { vib(VIB.no); troubleNote('no', msg); /* each refusal is counted, without the name of the person (beta 1.38) */ }
+function toast(msg, kind) { if (kind === 'ok') { vib(VIB.ok); troubleSaved(); undoNote(msg); } else if (kind === 'no') { vib(VIB.no); troubleNote('no', msg); /* each refusal is counted, without the name of the person (beta 1.38) */ }
   let box = document.getElementById('toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const t = document.createElement('div'); t.className = 'toast' + (kind ? ' toast--' + kind : ''); t.setAttribute('role', kind === 'no' ? 'alert' : 'status'); t.setAttribute('aria-live', kind === 'no' ? 'assertive' : 'polite');
   if (kind && typeof dsIcon === 'function') t.innerHTML = dsIcon(kind === 'ok' ? 'check' : 'alert'); t.appendChild(document.createTextNode(msg)); box.appendChild(t);
@@ -3693,7 +3696,7 @@ function setQuery(changes) {
 /* ---------- layout ---------- */
 /* beta 1.18 (the owner, 2/12: "slim menus, on the laptop too"): the bar keeps the pages of every day and More. Counselling and Activities stay in the bar of the people who work there;
    Tasks is in the bar of the people who do not see the To do. Admin, Logframe and the rest are in More, grouped */
-const NAV = [['home', 'Home'], ['results', 'School results'], ['pending', 'To do'], ['tasks', 'Tasks'], ['children', 'People'], ['attendance', 'Attendance'], ['visits', 'Monitoring'], ['counseling', 'Counselling'], ['cplan', 'Planner'], ['reports', 'Reports'], ['activities', 'Sports'], ['more', 'More']];
+const NAV = [['home', 'Home'], ['results', 'School results'], ['pending', 'To do'], ['school', 'Pupils by school'] /* beta 1.99: the School Section only */, ['tasks', 'Tasks'], ['children', 'People'], ['attendance', 'Attendance'], ['visits', 'Monitoring'], ['counseling', 'Counselling'], ['cplan', 'Planner'], ['reports', 'Reports'], ['activities', 'Sports'], ['more', 'More']];
 /* beta 1.69 (the owner, 17/12: "tailor the app to the type of account; the monitoring parts more hidden for another kind of account"): Monitoring stays in the bar of who records
    or validates the visits (the Education office and who sees the overview, the Family and School Sections, the Luigi team); the others find it in More */
 function visitsMain(u) { u = u || USER; return !!u && !GUEST && (seesOverview(u) || ['Family', 'School', 'Luigi'].some(k => staffAreas(u).includes(k))); }
@@ -3701,14 +3704,14 @@ function visitsMain(u) { u = u || USER; return !!u && !GUEST && (seesOverview(u)
 function visitsWord(u) { return resMain(u) ? 'School visits' : 'Monitoring'; }
 function schNav() { const v = NAV.find(n => n[0] === 'visits'), L = NAV.filter(n => n !== v); L.splice(L.findIndex(n => n[0] === 'results') + 1, 0, ['visits', visitsWord()]); return L; }
 function navShow(k, sup) { const a = USER ? staffAreas(USER) : []; if (counselMain() && (k === 'attendance' || k === 'visits')) return false; if (k === 'cplan') return counselMain(); /* beta 1.78 */
-  /* beta 1.79: an educator of a centre who is no supervisor writes no report of the centre: Reports is in More */ if (k === 'reports' && roleKind() === 'centre' && !a.includes('Sports')) return false; if (k === 'results') return resMain(); /* beta 1.96: in the bar of the School Section, in More for the others */ return k === 'pending' ? sup : k === 'tasks' ? !sup : k === 'counseling' ? a.includes('Counseling') : k === 'activities' ? a.includes('Sports') : k === 'visits' ? visitsMain() : true; }
+  /* beta 1.79: an educator of a centre who is no supervisor writes no report of the centre: Reports is in More */ if (k === 'reports' && roleKind() === 'centre' && !a.includes('Sports')) return false; if (k === 'results' || k === 'school') return resMain(); /* beta 1.96: in the bar of the School Section, in More for the others; beta 1.99 (the owner, 30/12: "it should be in the banner above, before People"): Pupils by school too */ return k === 'pending' ? sup : k === 'tasks' ? !sup : k === 'counseling' ? a.includes('Counseling') : k === 'activities' ? a.includes('Sports') : k === 'visits' ? visitsMain() : true; }
 function shell(active, body) {
   const pc = todoCount();
   const sup = seesOverview();
   const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? regNav() : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : resMain() ? schNav() : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
   if (active === 'sport') active = (spm || spc) && /^#\/sport\/groups/.test(location.hash) ? 'spgroups' : 'players'; /* the groups and the follow up of a sport belong to Players */
   if (active === 'activities' && (spm || !navShow('activities', sup))) active = 'attendance';
-  const nav = navL.filter(n => navShow(n[0], sup)).map(([k, l]) => `<a href="#/${href(k)}" class="${active === k || (k === 'more' && ((MORE_PAGES.includes(active) && !(active === 'results' && navShow('results', sup))) || (active === 'visits' && (spm || !visitsMain()))) && !(spm && active === 'players')) ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${l}${k === (sup ? 'pending' : 'home') && pc ? ` <span class="chip c-red">${pc}</span>` : ''}</a>`).join('');
+  const nav = navL.filter(n => navShow(n[0], sup)).map(([k, l]) => `<a href="#/${href(k)}" class="${active === k || (k === 'more' && ((MORE_PAGES.includes(active) && !(['results', 'school'].includes(active) && navShow(active, sup))) || (active === 'visits' && (spm || !visitsMain()))) && !(spm && active === 'players')) ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${l}${k === (sup ? 'pending' : 'home') && pc ? ` <span class="chip c-red">${pc}</span>` : ''}</a>`).join('');
   return `${IS_DEMO ? demoBar() : ''}${GUEST ? guestBar() : ''}${asBar()}<header class="hd">
     ${USER ? `<span class="hdnav hidem"><button type="button" class="hdback" data-act="back" aria-label="Back to the page before" title="Back"${(UI.hcur || 0) > 0 ? '' : ' disabled'}>${dsIcon('left')}<span class="vh">Back</span></button><button type="button" class="hdback" data-act="fwd" aria-label="Forward to the next page" title="Forward"${(UI.hcur || 0) < (UI.htop || 0) ? '' : ' disabled'}>${dsIcon('right')}<span class="vh">Forward</span></button></span>` : ''}
     <a class="brand" href="#/home" aria-label="CYP EDU, home"><img src="${LOGO}" alt="">${logoSvg(26)}<span class="bsub">Cicetekelo Youth Project · Education Department records · Association Pope John XXIII</span></a><span class="cyp-appbar__where">${esc((navL.find(n => n[0] === active) || [0, active === 'more' ? 'More' : ''])[1])}</span>
@@ -4599,6 +4602,7 @@ function vHelp() {
   ${secExplain()}
   <section class="card"><h2>Tasks</h2><p style="margin:8px 0 0">A task goes to a person, to several people or to a team, and it stays in their Home until one of them taps Done. The person who gave it and the Education office then see who did it and when.</p></section>
   <section class="card"><h2>Who sees what</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6"><li><b>Health, disabilities and notes of a person:</b> the staff of the person's centre, the staff member who follows the person, the counsellors, the Education office.</li><li><b>Child protection concerns and what is said in counselling:</b> the person who wrote it, the staff member who follows the person, the head of the person's centre, the counsellors, the Education office.</li><li>Everyone else sees "${HIDDEN_TXT}".</li><li>The Education office can tick "Confidential" in Staff and settings for a person who needs to see more.</li><li><b>Access:</b> site admins change the app (staff, PIN, data, shared database); the Education office sees everything, validates the visits and checks the reports; the Administration sees everything and follows tasks and people; the staff of Sports see a shorter file of the child.</li></ul></section>
+  ${isPhone() ? '' : `<section class="card"><h2>Undo and put back</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6">${li([`${undoKeys().undo} takes back the last thing you did, then the one before.`, `${undoKeys().redo} puts it back.`, 'In a form not saved yet the keys act on what you are writing.', 'They work until you close the page or sign out. A thing that somebody else changed after you stays as it is.'])}</ul></section>`}
   <section class="card"><h2>Where the records are kept</h2><ul style="margin:10px 0 0;padding-left:18px;line-height:1.6"><li>On this phone or computer, so the app works without internet.</li><li>In the shared database, in the Google account of the project, so every phone and computer shows the same records.</li><li>With the lock on (More, Shared database), the phone locks the records before sending them. The key is in the staff link and in the Google account of the project.</li><li>Do not forward the staff link, and when a phone is lost, tell the Education office the same day.</li></ul></section>
   <div class="grid g2" style="align-items:start">
     <section class="card"><h2>Every day</h2><ol style="margin:10px 0 0;padding-left:18px;line-height:1.6">${li([
@@ -4726,7 +4730,7 @@ const XL = {
 };
 
 /* ---------- render ---------- */
-function render() { if (!S) return; /* beta 1.71: a render asked before the records are read (Google answering early, another window) found S empty: error in vLogin, 17-18/12 */ _SI = null; memoDrop(); if (UI.pf && UI.pf.page !== location.hash.split('?')[0]) UI.pf = null; /* the parts opened on a phone close when the person leaves the page */ if (typeof _QUIET !== 'undefined') _QUIET = null; UI.staleView = false; document.body.classList.toggle('guest', !!GUEST); dropCancelled(); if (typeof applyJoins === 'function' && applyJoins()) save(); if (typeof applyRestores === 'function' && applyRestores()) save(); if (typeof applyRemovals === 'function' && applyRemovals()) save();
+function render() { if (!S) return; /* beta 1.71: a render asked before the records are read (Google answering early, another window) found S empty: error in vLogin, 17-18/12 */ _SI = null; memoDrop(); if (UI.pf && UI.pf.page !== location.hash.split('?')[0]) UI.pf = null; /* the parts opened on a phone close when the person leaves the page */ if (typeof _QUIET !== 'undefined') _QUIET = null; UI.staleView = false; document.body.classList.toggle('guest', !!GUEST); if (dropCancelled()) undoBase(); if (typeof applyJoins === 'function' && applyJoins()) autoSave(); if (typeof applyRestores === 'function' && applyRestores()) autoSave(); if (typeof applyRemovals === 'function' && applyRemovals()) autoSave(); undoReady();
   const app = $('#app');
   if (!USER) { app.innerHTML = vLogin(); linkKeep(true); return; }
   if (!UI.trBoot && !GUEST) { UI.trBoot = 1; troubleFlush(false); } /* what the app counted before this opening goes to the records, once (beta 1.38) */
@@ -4759,10 +4763,10 @@ function render() { if (!S) return; /* beta 1.71: a render asked before the reco
       case 'logframe': body = vLogframe(r); break;
       case 'visitrep': body = vVisitRep(r); active = 'visits'; break;
       case 'results': body = vResults(r); active = 'results'; break;
-      case 'school': body = r.id === 'leavers' ? vLeavers(r) : vSchool(r); active = 'visits'; break;
+      case 'school': body = r.id === 'leavers' ? vLeavers(r) : vSchool(r); active = resMain() ? 'school' : 'visits'; break;
       case 'schoolvisit': body = vSchoolVisit(r); active = 'visits'; break;
-      case 'pupil': body = vPupil(r); active = 'visits'; break;
-      case 'regfix': body = vRegFix(r); active = 'attendance'; break; /* beta 1.74 */
+      case 'pupil': body = vPupil(r); active = resMain() ? 'school' : 'visits'; break;
+      case 'regfix': body = vRegFix(r); active = !rfPup(r.q) ? 'attendance' : resMain() ? 'school' : 'visits'; break; /* beta 1.74 */
       case 'referrals': body = r.id === 'new' ? vReferNew(r) : r.id ? vReferOne(r) : vReferrals(r); active = 'visits'; break;
       case 'tasks': body = vTasks(r); active = 'tasks'; break;
       case 'groups': body = r.id === 'new' ? vGroupNew(r) : vGroups(r); active = 'reports'; break;
@@ -5033,9 +5037,9 @@ document.addEventListener('click', e => {
     /* a person gets the mark only when it is one of the marks of that person's row (code review of 16/12: on the list of all Minsundu, Absent was written on the residents, whose marks are Present, Home, Boarding school, Street, Sick) */
     const open = () => { const day = S.attendance[d] || {}; return attQuickBase(route().q).filter(c => day[attKey(c, ce)] == null); }, left = () => open().filter(c => attOpts(c, ce).some(o => o[0] === mk)), n = left().length, out = open().length - n;
     if (!n) return out ? toast('Nobody left on this list can be marked ' + w, 'no') : toast('Everyone on this list is marked'); /* nothing was saved: no green message */
-    askBox({ title: 'Mark ' + w + ' ' + (n === 1 ? 'the 1 person' : 'the ' + n + ' people') + ' not marked yet?', body: fmtDate(d) + '. You can still change each person.' + attNoMark(out, mk), ok: 'Mark ' + w, okCls: 'pri', keep: 'Back' }).then(ok => { if (ok == null) return; S.attendance[d] = S.attendance[d] || {}; for (const c of left()) { const k = attKey(c, ce); S.attendance[d][k] = mk; touchAtt(d, k); } save(); toast(n + (n === 1 ? ' person' : ' people') + ' marked ' + w, 'ok'); render(); }); }
+    askBox({ title: 'Mark ' + w + ' ' + (n === 1 ? 'the 1 person' : 'the ' + n + ' people') + ' not marked yet?', body: fmtDate(d) + '. You can still change each person.' + attNoMark(out, mk), ok: 'Mark ' + w, okCls: 'pri', keep: 'Back' }).then(ok => { if (ok == null) return; S.attendance[d] = S.attendance[d] || {}; for (const c of left()) { const k = attKey(c, ce); touchAtt(d, k); S.attendance[d][k] = mk; } save(); toast(n + (n === 1 ? ' person' : ' people') + ' marked ' + w, 'ok'); render(); }); }
   else if (attQuickAct(act, b)) return;
-  else if (act === 'actiondone') { const arr = b.dataset.kind === 'visit' ? S.visits : S.sessions; const it = arr.find(x => x.id === b.dataset.id); if (it) { it.actionDone = true; it.actionDoneBy = USER.id; it.actionDoneOn = today(); touchDone(b.dataset.kind, it.id); } save(); render(); }
+  else if (act === 'actiondone') { const arr = b.dataset.kind === 'visit' ? S.visits : S.sessions; const it = arr.find(x => x.id === b.dataset.id); if (it) { touchDone(b.dataset.kind, it.id); it.actionDone = true; it.actionDoneBy = USER.id; it.actionDoneOn = today(); } save(); render(); }
   else if (act === 'keepopen') { const c = child(b.dataset.id); c.reviewKeep = today(); save(); render(); }
   else if (act === 'checkall') { for (const x of $$('input[name=ids]')) x.checked = b.checked; }
   else if (act === 'confirmall') { const list = filteredChildren(route().q); if (confirm('Confirm the current section for ' + list.length + ' people?')) { for (const c of list) c.sectionToCheck = false; save(); toast('Sections confirmed', 'ok'); render(); } }
@@ -5170,7 +5174,7 @@ function exportTable(k) {
   if (bridgeStart()) return; /* beta 1.81: the old address sends what is left, then opens edu.cicetekelo.org */
   if (uidSaved === 'guest') { await guestIn(); return; }
   render(); bridgeNewBand();
-  syncAuto();
+  syncAuto(); undoStart();
 })();
 /* beta 1.51: "Came from" is a list to choose from; "Somebody else" opens a line to write who */
 document.addEventListener('change', e => { const s = e.target; if (!s || s.name !== 'referredSel') return; const o = document.getElementById('refother'); if (!o) return; o.hidden = s.value !== '__other'; if (!o.hidden) o.querySelector('input').focus(); });
@@ -6842,8 +6846,8 @@ const REG_NAV = [['home', 'Home'], ['attendance', 'Register'], ['regstu', 'Stude
 function regNav() { return skTeacher() ? REG_NAV.filter(n => n[0] !== 'regrep') : REG_NAV; }
 function regHref(k) { const R = regMine(), b = R === 'Skills' ? 'skills' : 'class'; return k === 'attendance' ? 'attendance?c=' + R : k === 'regstu' ? b + '/students' : k === 'regrep' ? b + '/report' : k; }
 function regActive(r, dflt) { if (roleKind() !== 'reg') return dflt; const p = location.hash; return /\/students/.test(p) ? 'regstu' : /\/report/.test(p) ? 'regrep' : dflt; }
-const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['results', 'visits', 'children'] /* beta 1.96: School results is the first page of the School Section; beta 1.98: School visits is beside it, Pupils by school is on top of that page and in More */, Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
-const MNAV_LAB = { home: 'Home', attendance: 'Attendance', visits: 'Monitoring', children: 'People', counseling: 'Counselling', reports: 'Reports', pending: 'To do', school: 'Schools', results: 'Results', activities: 'Sports', tasks: 'Tasks', players: 'Players', regstu: 'Students', regrep: 'Report' };
+const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['results', 'visits', 'school', 'children'] /* beta 1.96: School results is the first page of the School Section; beta 1.98: School visits is beside it; beta 1.99 (the owner, 30/12): Pupils by school before People, so this bar has six places */, Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
+const MNAV_LAB = { home: 'Home', attendance: 'Attendance', visits: 'Monitoring', children: 'People', counseling: 'Counselling', reports: 'Reports', pending: 'To do', school: 'Pupils', results: 'Results', activities: 'Sports', tasks: 'Tasks', players: 'Players', regstu: 'Students', regrep: 'Report' };
 function mnavItems(u) { u = u || USER; const k = u && (u.admin || isSite(u)) ? 'Admin' : u && isMgmt(u) ? 'Mgmt' : u && regOnly(u) ? 'Reg' : mainFlag(u) === 'Sports' && !sportsMain(u) ? 'SportsC' : mainFlag(u); return ['home'].concat(MNAV_SET[k] || MNAV_SET['']); }
 function mobileNav(active, pc) {
   const main = mnavItems(), lab = main.includes('regstu') ? Object.assign({}, MNAV_LAB, { attendance: 'Register' }) : resMain() ? Object.assign({}, MNAV_LAB, { visits: 'Visits' }) : MNAV_LAB;
@@ -6854,9 +6858,9 @@ function mobileNav(active, pc) {
   const spm = sportsMain(), rk = mnavItems().includes('regstu') && regMine(), href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k;
   const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic[k]}"/></svg>`;
   const path = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0], adm = USER && USER.admin;
-  const cur = main.includes('school') && ['school', 'schoolvisit', 'pupil'].includes(path) ? 'school' : path === 'activities' && (spm || !main.includes('activities')) ? 'attendance' : main.includes(active) ? active : 'more';
+  const cur = path === 'activities' && (spm || !main.includes('activities')) ? 'attendance' : main.includes(active) ? active : 'more';
   const n = k => k === 'tasks' ? taskOpenFor(USER).length : k === (main.includes('pending') ? 'pending' : 'home') ? pc : 0;
-  return `<nav class="mnav" aria-label="Main, phone">${main.map(k => `<a href="#/${href(k)}" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''}>${svg(k)}<span>${lab[k]}${n(k) ? ` <span class="cyp-badge">${n(k) > 99 ? '99+' : n(k)}</span>` : ''}</span></a>`).join('')}<a href="#/more" class="${cur === 'more' ? 'on' : ''}"${cur === 'more' ? ' aria-current="page"' : ''}>${svg('more')}<span>More</span></a></nav>`;
+  return `<nav class="mnav${main.length > 4 ? ' mnav6' : ''}" aria-label="Main, phone">${main.map(k => `<a href="#/${href(k)}" class="${cur === k ? 'on' : ''}"${cur === k ? ' aria-current="page"' : ''}>${svg(k)}<span>${lab[k]}${n(k) ? ` <span class="cyp-badge">${n(k) > 99 ? '99+' : n(k)}</span>` : ''}</span></a>`).join('')}<a href="#/more" class="${cur === 'more' ? 'on' : ''}"${cur === 'more' ? ' aria-current="page"' : ''}>${svg('more')}<span>More</span></a></nav>`;
 }
 /* the pages reached from More: the bar marks More while one of them is open */
 const MORE_PAGES = ['results', 'cfeedback', 'planner', 'more', 'staff', 'logframe', 'sync', 'invite', 'cases', 'groups', 'week', 'referrals', 'monthly', 'school', 'players', 'feedback', 'help'];
@@ -7597,7 +7601,7 @@ function attQuickAct(act, b) {
     const d = b.dataset.d, v = b.dataset.v, day = S.attendance[d] = S.attendance[d] || {}, open = attQuickBase(q).filter(c => day[attKey(c, centre)] == null), list = open.filter(c => attOpts(c, centre).some(o => o[0] === v)), out = open.length - list.length;
     if (!list.length) { if (out) toast('Nobody left on this list can be marked ' + (v === 'A' ? 'absent' : 'present'), 'no'); return true; }
     askBox({ title: 'Mark ' + list.length + (list.length === 1 ? ' person ' : ' people ') + (v === 'A' ? 'absent' : 'present') + '?', body: fmtDate(d) + '. You can still change each person.' + attNoMark(out, v), ok: v === 'A' ? 'Mark absent' : 'Mark present', okCls: 'pri', keep: 'Back' }).then(ok => { if (ok == null) return;
-      for (const c of list) { const k = attKey(c, centre); day[k] = v; touchAtt(d, k); } UI.lastMark = null; save(); render(); });
+      for (const c of list) { const k = attKey(c, centre); touchAtt(d, k); day[k] = v; } UI.lastMark = null; save(); render(); });
     return true;
   }
   return true;
@@ -8110,7 +8114,7 @@ function referOpen(to) { return S.events.filter(e => e.type === 'Referral' && !r
 function referAdd(childId, from, to, reason, note, date, visitId, parent) { if (referOpen(to).some(e => String(e.childId) === String(childId))) return false; const why = [].concat(reason || []).filter(Boolean); S.events.push({ id: uid('e'), childId: String(childId), type: 'Referral', date: date || today(), from: from || '', to, reason: why.join('; '), reasons: why, note: note || '', by: USER.id, visitId: visitId || '', parent: parent || '' }); }
 function eventLine(e) {
   if (e.type === 'Task' || TASK_EV.includes(e.type)) return taskEventLine(e);
-  if (VISIT_EV.includes(e.type) || e.type === 'Visit corrected') return '';
+  if (VISIT_EV.includes(e.type) || e.type === 'Visit corrected' || e.type === 'Record back') return '';
   if (e.type === 'Record cancelled' || e.type === 'Visit cancelled') return `<b>Cancelled</b> <span class="sub">by ${esc(byText(e))}</span>${e.note ? `<div class="sub">${esc(e.note)}</div>` : ''}`;
   if (e.type === 'Referral') { const cl = referClosed(e.id); return `<b>Referred to ${esc(referLabel(e.to))}</b> by ${esc(referFromText(e))}: ${esc(e.reason || '')} ${cl ? '<span class="chip c-green">Done</span>' : '<span class="chip c-orange">Open</span>'} <span class="sub">${esc(byText(e))}</span>${e.note ? `<div>${esc(e.note)}</div>` : ''} <a class="btn sm" href="#/referrals/${esc(e.id)}">Open the referral</a>`; }
   if (e.type === 'Case study') return caseSees(caseGet(e.id)) ? `<b>Case study</b> <span class="sub">${esc(caseSecLabel(e.section))} · by ${esc(byText(e))}</span> <a class="btn sm" href="#/case/${esc(e.id)}">Open the case study</a>` : `<b>Case study</b> <span class="sub">${esc(caseSecLabel(e.section))} · by ${esc(byText(e))}</span> ${GUEST ? '' : caseAskHtml(e)}`;
@@ -8280,9 +8284,9 @@ function vSchool(r) {
   const cnt = k => rows.filter(r => r.pr === k).length;
   /* a phone (beta 1.15): the title, the term with "Filters", four numbers, then one line for each school: a tap opens its pupils */
   const ph = isPhone();
-  return `${ph ? `<div class="top attop"><div><h1>Pupils by school</h1>${hol ? `<p class="lead"><b>School holidays. Term ${nx.t} starts in ${TERM_START[nx.t]}.</b></p>` : ''}</div>${attMoreBtn()}</div>
+  return `${ph ? `<div class="top attop"><div><h1>Pupils by school</h1>${hol ? `<p class="lead"><b>School holidays. Term ${nx.t} starts in ${TERM_START[nx.t]}.</b></p>` : ''}</div>${attMoreBtn()}</div>${rfBtn(' rfpup', q)}
   <div class="attctl"><div class="card attmore" id="attmore"${UI.attMore ? '' : ' hidden'}><p class="sub" style="margin:0">${esc(termLabel(x))}: ${esc(TERM_MONTHS[x.t])}. Every school is visited at least once in the term.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${lvBtn(' sm')}<a class="btn sm" href="#/referrals?to=School">Referrals</a><button class="btn sm" data-act="xl" data-k="school">Export in Excel</button></div></div></div>` : `<div class="top"><div><p class="kick">Database of pupils · School Section</p><h1>Pupils by school · ${esc(termLabel(x))}</h1><p class="lead">${esc(TERM_MONTHS[x.t])}. Every school is visited at least once in the term.${hol ? ` <b>School holidays. Term ${nx.t} starts in ${TERM_START[nx.t]}.</b>` : ''}</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${lvBtn('')}<a class="btn" href="#/referrals?to=School">Referrals</a><button class="btn" data-act="xl" data-k="school">Export in Excel</button></div></div>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${rfBtn(' pri', q)}${lvBtn('')}<a class="btn" href="#/referrals?to=School">Referrals</a><button class="btn" data-act="xl" data-k="school">Export in Excel</button></div></div>`}
   <div class="card filters${ph ? ' fold frow' + (UI.fopen ? ' open' : '') : ''}" style="grid-template-columns:repeat(5,minmax(0,1fr))">
     <label class="f"><span class="flab">Term</span><select class="in" data-filter="tm">${opt(terms, x.y + '-' + x.t)}</select></label>${ph ? filtBtn() : ''}
     <label class="f">School<select class="in" data-filter="sn">${opt(Object.keys(names).sort((a, b) => a.localeCompare(b)).map(k => ({ v: k, l: k + ' · ' + names[k] })), names[q.get('sn')] ? q.get('sn') : '', 'Every school')}</select></label>
@@ -8362,7 +8366,8 @@ document.addEventListener('change', e => {
    ==================================================================== */
 const PARENTAL = ['Both parents alive', 'Paternal orphan', 'Maternal orphan', 'Double orphan', 'Not known'];
 const MONTHLY_FROM = '2026-11';
-function monthlyOf(c, m) { return (c.monthly || []).find(r => r.m === m) || null; }
+function monthlyAll(c) { return (c.monthly || []).filter(r => !r.off); } /* beta 1.99: a report taken back with Ctrl+Z stays as a line that is off, so it leaves every device */
+function monthlyOf(c, m) { return monthlyAll(c).find(r => r.m === m) || null; }
 function monthlyKids(q) { const g = (q && q.get('mg')) || 'all'; return S.children.filter(c => isCurrent(c) && centreOf(c) === 'Minsundu' && (g === 'all' || (g === 'UCC' || g === 'Youth' ? c.section === g && c.residence === 'Resident' : g === 'Resident' ? c.residence === 'Resident' : !sleepsHere(c)))).sort(bySurname); }
 function monthDue() { const m = Number(today().slice(8)) >= 25 ? thisMonth() : addMonths(thisMonth(), -1); return m >= MONTHLY_FROM ? m : ''; }
 function canCheck() { return USER.admin || /supervisor|head/i.test(USER.role || ''); }
@@ -8397,8 +8402,8 @@ function vMonthly1(c) {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">${kidMine(c) ? '<button class="btn pri">Save the report</button>' : ''}${old.m ? (old.checkedBy ? `<span class="chip c-green">Checked by ${esc(staffName(old.checkedBy))} · ${esc(fmtDate(old.checkedOn))}</span>` : canCheck() ? `<button type="button" class="btn" data-sact="monthcheck" data-id="${esc(c.id)}" data-m="${m}">Checked by the supervisor</button>` : '<span class="chip c-orange">Not checked by the supervisor yet</span>') : ''}</div></fieldset></form>`;
 }
 function monthlyBox(c) {
-  if (centreOf(c) !== 'Minsundu' || (!isCurrent(c) && !(c.monthly || []).length)) return '';
-  const m0 = monthDue() || thisMonth(), list = (c.monthly || []).slice().sort((a, b) => b.m.localeCompare(a.m)).slice(0, 6), has = monthlyOf(c, m0);
+  if (centreOf(c) !== 'Minsundu' || (!isCurrent(c) && !monthlyAll(c).length)) return '';
+  const m0 = monthDue() || thisMonth(), list = monthlyAll(c).sort((a, b) => b.m.localeCompare(a.m)).slice(0, 6), has = monthlyOf(c, m0);
   return `<section class="card" id="monthlybox"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h2 style="margin:0">Minsundu monthly reports</h2><p class="sub" style="margin:2px 0 0">Key Child Form, written by the key worker.</p></div>${has || kidMine(c) ? `<a class="btn sm${has ? '' : ' pri'}" href="#/child/${esc(c.id)}/month?m=${m0}">${has ? 'Open' : 'Write'} the report of ${esc(fmtMonth(m0))}</a>` : ''}</div>
     ${list.length ? list.map(r => `<div class="it"><div class="w"><b>${esc(fmtMonth(r.m))}</b><span>${esc([r.perf && 'School: ' + r.perf, r.behaviour, r.plan && 'Plan: ' + r.plan].filter(Boolean).join(' · ').slice(0, 220))}</span><span class="sub">${esc(byText(r))}${r.checkedBy ? ' · checked by ' + esc(staffName(r.checkedBy)) : ' · not checked yet'}</span></div><a class="btn sm" href="#/child/${esc(c.id)}/month?m=${r.m}">Open</a></div>`).join('') : '<p class="empty">No monthly report yet.</p>'}</section>`;
 }
@@ -8695,43 +8700,51 @@ document.addEventListener('click', e => {
    ==================================================================== */
 const RF_STATUS = [['Active', 'Active'], ['Semi-active', 'Semi-active'], ['Follow-up', 'Reintegrated (follow-up)'], ['Closed', 'File closed']];
 const RF_CENTRES = ['Minsundu', 'Nkwazi', 'Luigi'];
+/* the database of pupils (beta 1.99; the owner, 30/12: "School Section: there is no Check the register in the database of pupils"): the same page with c=Pupils, opened from
+   Pupils by school, for the people who write the school results. It lists the pupils, and the people of Minsundu and Nkwazi whose file does not say what they do by day,
+   because without it they are in no school. A line asks what the School Section works on: by day, school, grade, status. The phase stays with the centre */
+const RF_PUPILS = 'Pupils';
+function rfPup(q) { return q.get('c') === RF_PUPILS && resWriter(); }
+function rfPupil(c) { return isPupil(c) || (inProject(c) && isCurrent(c) && !dayType(c) && centreOf(c) !== 'Luigi'); }
+function rfSch(c) { return dayType(c) ? schoolOf(c) : 'By day not written'; }
+function rfBtn(cls, q) { return resWriter() ? `<a class="btn${cls}" id="rflink" href="#/regfix?c=${RF_PUPILS}${q.get('sn') ? '&sn=' + encodeURIComponent(q.get('sn')) : ''}">Check the register</a>` : ''; }
 function rfCan(c) { return !!c && !c.ext && kidMine(c); }
-function rfKids(q, centre) { const term = (UI.rfq || '').trim(); return attKids(new URLSearchParams(Object.assign(Object.fromEntries(q), { c: centre, only: '' })), true).filter(c => !c.ext && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))); }
-function rfMiss(c) { const m = []; if (!c.schoolType) m.push('what the person does by day'); else if (c.schoolType !== 'Not in school' && !schoolNorm(c.schoolName) && !/Nkwazi community|Literacy|Luigi Special/.test(c.schoolType)) m.push('school'); if (c.schoolType && /GRZ|Private|Nkwazi community|Literacy|Luigi Special/.test(c.schoolType) && !c.grade) m.push('grade'); if (SECTIONS[c.section].centre === 'Minsundu' && !c.residence) m.push('where the person sleeps'); return m; }
+function rfKids(q, centre) { const term = (UI.rfq || '').trim(); if (centre === RF_PUPILS) return S.children.filter(c => rfPupil(c) && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))).sort(bySurname); return attKids(new URLSearchParams(Object.assign(Object.fromEntries(q), { c: centre, only: '' })), true).filter(c => !c.ext && (!term || wordsIn([c.id, c.name, c.surname, c.nickname].join(' '), term))); }
+function rfMiss(c, pup) { const m = [], t = pup ? dayType(c) : c.schoolType; /* the pupils: what the list of the schools reads */ if (!t) m.push('what the person does by day'); else if (t !== 'Not in school' && !schoolNorm(c.schoolName) && !/Nkwazi community|Literacy|Luigi Special/.test(t)) m.push('school'); if (t && /GRZ|Private|Nkwazi community|Literacy|Luigi Special/.test(t) && !c.grade) m.push('grade'); if (!pup && SECTIONS[c.section].centre === 'Minsundu' && !c.residence) m.push('where the person sleeps'); return m; }
 function rfRow(c, centre, why) {
-  const id = esc(c.id), can = rfCan(c), k = SECTIONS[c.section].centre, take = kidTake(c), secs = PHASE_KEYS.filter(s => s === c.section || take.includes(s)), miss = rfMiss(c);
+  const id = esc(c.id), can = rfCan(c), pup = centre === RF_PUPILS, k = SECTIONS[c.section].centre, take = kidTake(c), secs = PHASE_KEYS.filter(s => s === c.section || take.includes(s)), miss = rfMiss(c, pup);
   const sel = (name, label, opts, val, extra) => `<label class="f rf-f"${extra || ''}><span>${label}</span><select class="in" name="${name}" data-choice="1"${can ? "" : " disabled"}>${opts}</select></label>`;
+  const status = sel('status', 'Status', opt(RF_STATUS.map(([v, l]) => ({ v, l })), c.status)) + sel('reason', 'Why closed', opt(CLOSE_REASONS.map(v => ({ v, l: reasonLabel(v) })), '', 'Choose'), '', ' data-rfclose hidden');
   const school = `<label class="f rf-f rf-sn"><span>School</span><input class="in" name="schoolName" list="schoolnames" value="${esc(schoolNorm(c.schoolName) || c.schoolName || '')}" autocomplete="off"${can ? '' : ' disabled'}></label>`;
   return `<form class="rfrow${miss.length ? ' miss' : ''}" data-form="regfix" data-id="${id}"><input type="hidden" name="id" value="${id}">
-    <div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))}${c.entryDate ? ' · since ' + esc(fmtDate(c.entryDate)) : ''}</span>${why ? `<span class="rf-why">To check: ${esc(why.join(' '))}</span>` : ''}${miss.length ? `<span class="rf-miss">Missing: ${esc(wfAnd(miss))}</span>` : ''}</div></div>
+    <div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))}${pup ? ' · ' + esc(SECTIONS[c.section].label) : c.entryDate ? ' · since ' + esc(fmtDate(c.entryDate)) : ''}</span>${why ? `<span class="rf-why">To check: ${esc(why.join(' '))}</span>` : ''}${miss.length ? `<span class="rf-miss">Missing: ${esc(wfAnd(miss))}</span>` : ''}</div></div>
     <div class="rf-fields">
-      ${sel('section', 'Phase', opt(secs.map(s => ({ v: s, l: { UCC: 'UCC (Minsundu)', Youth: 'Youth (Minsundu)', Nkwazi: 'Nkwazi', Luigi: 'Luigi' }[s] || SECTIONS[s].label })), c.section))}
+      ${pup ? `<input type="hidden" name="section" value="${esc(c.section)}">` : `${sel('section', 'Phase', opt(secs.map(s => ({ v: s, l: { UCC: 'UCC (Minsundu)', Youth: 'Youth (Minsundu)', Nkwazi: 'Nkwazi', Luigi: 'Luigi' }[s] || SECTIONS[s].label })), c.section))}
       ${sel('residence', 'Sleeps', opt(RESID_OPTS, c.residence || '', 'Not written'), c.residence, ` data-rfwhen="Minsundu"${k === 'Minsundu' ? '' : ' hidden'}`)}
-      ${sel('cat', 'Street', opt([{ v: 'A', l: 'A' }, { v: 'B', l: 'B' }], c.streetCat || '', 'Choose'), '', ` data-rfwhen="Luigi"${k === 'Luigi' ? '' : ' hidden'}`)}
-      ${sel('status', 'Status', opt(RF_STATUS.map(([v, l]) => ({ v, l })), c.status))}
-      ${sel('reason', 'Why closed', opt(CLOSE_REASONS.map(v => ({ v, l: reasonLabel(v) })), '', 'Choose'), '', ' data-rfclose hidden')}
+      ${sel('cat', 'Street', opt([{ v: 'A', l: 'A' }, { v: 'B', l: 'B' }], c.streetCat || '', 'Choose'), '', ` data-rfwhen="Luigi"${k === 'Luigi' ? '' : ' hidden'}`)}${status}`}
       ${sel('schoolType', 'By day', opt(dayOpts(), dayType(c) || '', 'Not written'))}
       ${school}
-      <label class="f rf-f rf-gr"><span>Grade</span><input class="in" name="grade" value="${esc(c.grade || '')}" autocomplete="off" inputmode="text"${can ? '' : ' disabled'}></label>
+      <label class="f rf-f rf-gr"><span>Grade</span><input class="in" name="grade" value="${esc(c.grade || '')}" autocomplete="off" inputmode="text"${can ? '' : ' disabled'}></label>${pup ? status : ''}
     </div>
     ${can ? `<div class="rf-save" hidden><span class="rf-what"></span><button class="btn sm pri">Save</button><button type="button" class="btn sm" data-rfundo>Undo</button></div>` : '<p class="sub rf-ro">You read this file. The people of its centre change it.</p>'}
   </form>`;
 }
 function vRegFix(r) {
-  const q = r.q, centre = RF_CENTRES.includes(q.get('c')) ? q.get('c') : (RF_CENTRES.find(k => regTake(k) && hasFlag(k)) || defCentre()), grp = attGrp(q, centre);
-  if (!RF_CENTRES.includes(centre)) return `<div class="top"><div><h1>Check the register</h1></div></div><section class="card"><p class="empty">Open it from the register of a centre.</p></section>`;
-  const kids = rfKids(q, centre), tab = ['chk', 'miss'].includes(q.get('rf')) ? q.get('rf') : 'all', nMiss = kids.filter(c => rfMiss(c).length).length;
+  const q = r.q, pup = rfPup(q), centre = pup ? RF_PUPILS : RF_CENTRES.includes(q.get('c')) ? q.get('c') : (RF_CENTRES.find(k => regTake(k) && hasFlag(k)) || defCentre()), grp = attGrp(q, centre);
+  if (!pup && !RF_CENTRES.includes(centre)) return `<div class="top"><div><h1>Check the register</h1></div></div><section class="card"><p class="empty">Open it from the register of a centre.</p></section>`;
+  const all = rfKids(q, centre), names = {}; if (pup) for (const c of all) names[rfSch(c)] = (names[rfSch(c)] || 0) + 1;
+  const sn = pup && names[q.get('sn')] ? q.get('sn') : '', kids = sn ? all.filter(c => rfSch(c) === sn) : all, tab = ['chk', 'miss'].includes(q.get('rf')) ? q.get('rf') : 'all', nMiss = kids.filter(c => rfMiss(c, pup).length).length;
   if (UI.rfC !== centre) { UI.rfC = centre; UI.rfDone = []; UI.rfMore = ''; UI.rfLeft = ''; }
-  const CH = rfChkList(kids, centre), why = new Map(CH.map(x => [String(x.c.id), x.why])), L = tab === 'chk' ? CH : tab === 'miss' ? kids.filter(c => rfMiss(c).length) : kids;
+  const CH = rfChkList(kids, centre), why = new Map(CH.map(x => [String(x.c.id), x.why])), L = tab === 'chk' ? CH : tab === 'miss' ? kids.filter(c => rfMiss(c, pup).length) : kids;
   const lim = q.get('rfall') === '1' ? L.length : 40;
-  const lead = tab === 'chk' ? 'These people are on the register, but the app found a sign that they left or are in another phase. Choose an answer for each one. Went home starts the 2-year follow-up; Left closes the file.' : (tab === 'miss' ? 'Only the people whose file misses something. ' : 'Everyone on this register. ') + 'Change what is wrong on a line, then Save that line. Every change goes into the history of the file.';
+  const lead = tab === 'chk' ? (pup ? 'The app found a sign that these people left. ' : 'These people are on the register, but the app found a sign that they left or are in another phase. ') + 'Choose an answer for each one. Went home starts the 2-year follow-up; Left closes the file.' : (tab === 'miss' ? 'Only the people whose file misses something. ' : pup ? 'The pupils of every school, and the people of Minsundu and Nkwazi whose file does not say what they do by day. ' : 'Everyone on this register. ') + 'Change what is wrong on a line, then Save that line. Every change goes into the history of the file.';
   const rows = tab === 'chk' ? L.slice(0, lim).map(x => rfChkRow(x, centre)).join('') : L.slice(0, lim).map(c => rfRow(c, centre, why.get(String(c.id)))).join('');
-  return `<div class="top"><div><h1>Check the register · ${esc(CENTRE_LABEL[centre])}</h1><p class="lead">${lead}</p></div><a class="btn pgb" href="#/attendance?c=${esc(centre)}">Back</a></div>
-  <section class="card rfbar"><div class="rfctl">${RF_CENTRES.filter(k => regTake(k) || seesOverview()).length > 1 ? `<div class="seg" role="group" aria-label="Register">${RF_CENTRES.filter(k => regTake(k) || seesOverview()).map(k => `<a href="#" data-q="c=${k}&g=&rf=" class="${k === centre ? 'on' : ''}">${esc(CENTRE_LABEL[k])}</a>`).join('')}</div>` : ''}
-    ${attGroups(centre).length > 1 ? `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${esc(l)}</a>`).join('')}</div>` : ''}
+  return `<div class="top"><div><h1>Check the register · ${pup ? 'Pupils' : esc(CENTRE_LABEL[centre])}</h1><p class="lead">${lead}</p></div><a class="btn pgb" href="${pup ? '#/school' + (sn ? '?sn=' + encodeURIComponent(sn) : '') : '#/attendance?c=' + esc(centre)}">Back</a></div>
+  <section class="card rfbar"><div class="rfctl">${pup ? `<select class="in rfsch" data-filter="sn" aria-label="School">${opt(Object.keys(names).sort((a, b) => a.localeCompare(b)).map(k => ({ v: k, l: k + ' · ' + names[k] })), sn, 'Every school')}</select>` : RF_CENTRES.filter(k => regTake(k) || seesOverview()).length > 1 ? `<div class="seg" role="group" aria-label="Register">${RF_CENTRES.filter(k => regTake(k) || seesOverview()).map(k => `<a href="#" data-q="c=${k}&g=&rf=" class="${k === centre ? 'on' : ''}">${esc(CENTRE_LABEL[k])}</a>`).join('')}</div>` : ''}
+    ${!pup && attGroups(centre).length > 1 ? `<div class="seg" role="group" aria-label="Group">${attGroups(centre).map(([k, l]) => `<a href="#" data-q="g=${k}" class="${grp === k ? 'on' : ''}">${esc(l)}</a>`).join('')}</div>` : ''}
     <div class="seg" role="group" aria-label="Which lines"><a href="#" data-q="rf=" class="${tab === 'all' ? 'on' : ''}">Everyone · ${kids.length}</a><a href="#" data-q="rf=chk" class="${tab === 'chk' ? 'on' : ''}">To check · ${CH.length}</a><a href="#" data-q="rf=miss" class="${tab === 'miss' ? 'on' : ''}">Something missing · ${nMiss}</a></div>
     <input class="in qsearch" id="rfq" type="search" placeholder="Type a name" aria-label="Find a person by name" value="${esc(UI.rfq || '')}" autocomplete="off"></div>
-    ${tab === 'chk' ? '' : '<p class="sub" style="margin:8px 0 0">Reintegrated and closed files leave the register when you save. If a person is not on the list, open People and change the file there.</p>'}</section>
+    ${tab === 'chk' ? '' : `<p class="sub" style="margin:8px 0 0">${pup ? 'A closed file and a person who is not in school leave this list when you save.' : 'Reintegrated and closed files leave the register when you save.'} If a person is not on the list, open People and change the file there.</p>`}</section>
   ${rfDoneHtml()}${schoolList()}<div id="rflist">${rows || `<p class="empty card">${tab === 'chk' ? 'Nobody to check on this register.' : 'Nobody here.'}</p>`}</div>
   ${L.length > lim ? `<p><a href="#" class="btn" data-q="rfall=1">Show all ${L.length}</a></p>` : ''}`;
 }
@@ -8803,24 +8816,26 @@ function rfDays(centre) {
 function rfChecked() { const m = new Map(), t = today(); for (const e of S.events) if (e.type === 'Register checked' && daysBetween(e.date, t) < RF_KEEP) m.set(String(e.childId), e.date); return m; }
 function rfDayList(L) { return L.length === 2 ? fmtDate(L[0]).replace(/ \d{4}$/, '') + ' and ' + fmtDate(L[1]).replace(/ \d{4}$/, '') : 'since ' + fmtDate(L[0]).replace(/ \d{4}$/, ''); }
 function rfPhase(c) { const a = curAge(c); if (a === '') return ''; if (c.section === 'UCC' && a >= 18) return 'Youth'; if (c.section === 'Youth' && a < 16) return 'UCC'; return ''; }
-function rfWhy(c, centre, I) {
+function rfWhy(c, centre, I, pup) {
   const why = [], a = curAge(c);
   if (centre !== 'Luigi') { const L = (I.days[rfGk(c, centre)] || []).filter(d => !c.entryDate || d >= c.entryDate);
     if (L.length >= 2 && !L.some(d => RF_OK.includes((S.attendance[d] || {})[c.id]))) why.push('Not present on the last ' + L.length + ' days of the register (' + rfDayList(L) + ').'); }
   const q = I.quiet.get(String(c.id)); if (q && !why.length) why.push(q.last ? 'No register mark and no visit since ' + fmtDate(q.last) + '.' : 'No register mark and no visit in the app.');
+  if (pup) return why; /* the age and the phase are for the centre */
   const ph = rfPhase(c); if (ph) why.push('Age ' + a + ', in ' + c.section + '.');
   else if (a !== '' && a >= 25) why.push('Age ' + a + '.');
   return why;
 }
 function rfChkList(kids, centre) {
-  const I = { days: rfDays(centre), quiet: new Map(quietData().map(x => [String(x.c.id), x])) }, chk = rfChecked(), done = new Set((UI.rfDone || []).map(x => x.id));
-  return kids.filter(c => !chk.has(String(c.id)) && !done.has(String(c.id))).map(c => ({ c, why: rfWhy(c, centre, I) })).filter(x => x.why.length).sort((x, y) => y.why.length - x.why.length || bySurname(x.c, y.c));
+  const pup = centre === RF_PUPILS, D = {}, dy = k => D[k] || (D[k] = rfDays(k)), quiet = new Map(quietData().map(x => [String(x.c.id), x])), chk = rfChecked(), done = new Set((UI.rfDone || []).map(x => x.id));
+  /* a pupil already reintegrated is followed up at home: no register to be on */
+  return kids.filter(c => (!pup || isCurrent(c)) && !chk.has(String(c.id)) && !done.has(String(c.id))).map(c => { const k = pup ? centreOf(c) : centre; return { c, why: rfWhy(c, k, { days: dy(k), quiet }, pup) }; }).filter(x => x.why.length).sort((x, y) => y.why.length - x.why.length || bySurname(x.c, y.c));
 }
 function rfChkRow(x, centre) {
-  const c = x.c, id = esc(c.id), can = rfCan(c), ph = rfPhase(c), a = curAge(c), open = UI.rfLeft === String(c.id);
+  const c = x.c, id = esc(c.id), can = rfCan(c), pup = centre === RF_PUPILS, ph = pup ? '' : rfPhase(c), a = curAge(c), open = UI.rfLeft === String(c.id);
   if (UI.rfMore === String(c.id)) return rfRow(c, centre);
   const goTo = ph && kidTake(c).concat(c.section).includes(ph) ? ph : '';
-  return `<div class="rfchk" data-id="${id}"><div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))} · ${esc(SECTIONS[c.section].label)}${a !== '' ? ' · age ' + a : ''}</span>${x.why.map(w => `<span class="rf-why">${esc(w)}</span>`).join('')}</div></div>
+  return `<div class="rfchk" data-id="${id}"><div class="rf-who">${avatar(c, 36)}<div><b>${kidLink(c)}</b><span class="sub">ID ${esc(kidId(c))} · ${esc(SECTIONS[c.section].label)}${pup ? ' · ' + esc(rfSch(c)) + (c.grade ? ', ' + esc(gradeLabel(c.grade)) : '') : a !== '' ? ' · age ' + a : ''}</span>${x.why.map(w => `<span class="rf-why">${esc(w)}</span>`).join('')}</div></div>
     ${can ? `<div class="rfbtns"><button class="btn sm" data-rfa="keep">Still comes</button><button class="btn sm" data-rfa="home">Went home</button><button class="btn sm" data-rfa="left" aria-expanded="${open}">Left</button>${goTo ? `<button class="btn sm" data-rfa="sec" data-to="${goTo}">Move to ${esc(goTo)}</button>` : ''}<button class="btn sm ghost" data-rfa="more">Change more</button></div>
     ${open ? `<form class="rfleft" data-form="rfleft" data-id="${id}"><input type="hidden" name="id" value="${id}"><label class="f"><span>Why the file is closed</span><select class="in" name="reason" data-choice="1">${opt(CLOSE_REASONS.map(v => ({ v, l: reasonLabel(v) })), '', 'Choose')}</select></label><button class="btn sm pri">Close the file</button></form>` : ''}` : '<p class="sub rf-ro">You read this file. The people of its centre change it.</p>'}</div>`;
 }
@@ -8928,7 +8943,7 @@ document.addEventListener('change', e => {
 function fileKeep(slot, childId, kind) {
   const x = FILE_PICK[slot]; if (!x) return null; delete FILE_PICK[slot];
   const rec = { id: uid('f'), name: x.name, mime: x.mime, data: x.data, size: x.size, childId: String(childId || ''), kind: kind || '' };
-  filesOutSet(filesOut().concat(rec.id));
+  filesOutSet(filesOut().concat(rec.id)); undoFile(rec.id, 'new');
   fileLocalPut(rec).then(() => filesFlush()).catch(() => { filesOutSet(filesOut().filter(x => x !== rec.id)); toast('The file could not be kept on this device', 'no'); });
   return rec;
 }
@@ -8971,12 +8986,12 @@ FORMS.docadd = function (o) {
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-dact]'); if (!b) return; e.preventDefault();
   if (b.dataset.dact === 'open') return void fileOpen(b.dataset.id, b.dataset.name);
-  if (b.dataset.dact === 'del') { const c = child(b.dataset.child); if (!c || !USER.admin || !confirm('Remove this document? The file is deleted for everyone.')) return; c.docs = (c.docs || []).filter(d => d.id !== b.dataset.id); c.docsGone = (c.docsGone || []).concat(b.dataset.id); c.updatedAt = today(); save(); filesOutSet(filesOut().filter(x => x !== b.dataset.id)); fileLocalDel(b.dataset.id); if (syncOn()) syncPost({ action: 'file_del', id: b.dataset.id }).catch(() => {}); render(); }
+  if (b.dataset.dact === 'del') { const c = child(b.dataset.child); if (!c || !USER.admin || !confirm('Remove this document? The file is deleted for everyone.')) return; c.docs = (c.docs || []).filter(d => d.id !== b.dataset.id); c.docsGone = docsOff(c.docsGone, b.dataset.id); c.updatedAt = today(); save(); fileDrop([b.dataset.id]); render(); }
   if (b.dataset.dact === 'cancelvisit') { const v = S.visits.find(x => x.id === b.dataset.id); if (!v || !visitCanCancel(v)) return;
     askBox({ title: 'Cancel this visit?', body: [fmtDate(v.date), teamLabel(visitTeam(v)), v.purpose, 'by ' + byText(v)].filter(Boolean).join(' · ') + '\nIt leaves the lists and the reports.', why: true, ok: 'Cancel the visit', keep: 'Keep the visit' }).then(why => { if (why == null) return;
       const ph = visitPhotos(v);
       S.events.push({ id: uid('e'), childId: String(v.childId), type: 'Visit cancelled', ref: v.id, date: today(), ts: Date.now(), note: [fmtDate(v.date), teamLabel(visitTeam(v)), v.purpose, 'by ' + byText(v)].filter(Boolean).join(' · ') + '. Why: ' + why, by: USER.id });
-      dropCancelled(); save(); for (const id of ph) { filesOutSet(filesOut().filter(x => x !== id)); fileLocalDel(id); if (syncOn() && navigator.onLine) syncPost({ action: 'file_del', id }).catch(() => {}); }
+      dropCancelled(); save(); fileDrop(ph);
       toast('Visit cancelled', 'ok'); if (history.length > 1) history.back(); else go('#/visits'); });
     return; }
   if (b.dataset.dact === 'cancelrec') { const kind = b.dataset.kind, x = recFind(kind, b.dataset.id); if (!recCanCancel(kind, x)) return;
@@ -9023,12 +9038,22 @@ function visitChip(v) { const s = visitState(v), e = visitCheck(v); return s ===
 /* a visit recorded by mistake is cancelled: it leaves the lists, a line stays in the history of the child */
 function visitCanCancel(v) { if (GUEST) return false; const s = visitState(v); return USER.admin || (visitMine(v) && (s === 'wait' || s === 'back')); }
 const CANCEL_EV = ['Visit cancelled', 'Visit corrected', 'Record cancelled'];
+/* beta 1.99: a record that was cancelled comes back with "Record back" (undo.js): ref the record, k its list, rec the record, over the cancels that do not count any more.
+   Each device puts it back once (S.meta.recBack). True when something changed */
+const DROP_KEYS = ['visits', 'sessions', 'moves', 'events', 'feedback'];
 function dropCancelled() {
-  if (typeof S !== 'object' || !S || !S.events || !S.visits) return; let gone = null; for (const e of S.events) if (e.ref && CANCEL_EV.includes(e.type)) (gone = gone || new Set()).add(e.ref); if (!gone) return;
-  for (const k of ['visits', 'sessions', 'moves', 'events']) if ((S[k] || []).some(x => gone.has(x.id))) S[k] = S[k].filter(x => !gone.has(x.id));
+  if (typeof S !== 'object' || !S || !S.events || !S.visits) return false; let did = false;
+  const back = S.events.filter(e => e.type === 'Record back'), over = new Set(back.flatMap(e => e.over || []));
+  if (over.size && S.events.some(e => over.has(e.id))) { S.events = S.events.filter(e => !over.has(e.id)); did = true; }
+  let gone = null; for (const e of S.events) if (e.ref && CANCEL_EV.includes(e.type)) (gone = gone || new Set()).add(e.ref);
+  if (back.length) { const done = S.meta.recBack = S.meta.recBack || {}, base = (S.meta.sync || {}).base;
+    for (const e of back) { if (done[e.id]) continue; done[e.id] = 1; if (!e.rec || !DROP_KEYS.includes(e.k) || (gone && gone.has(e.ref)) || (S[e.k] = S[e.k] || []).some(x => x.id === e.ref)) continue; S[e.k].push(binCopy(e.rec)); did = true;
+      if (base && base[e.k] && !base[e.k].includes(e.ref)) base[e.k].push(e.ref); /* the event carries the record: no device sends it again */ } }
+  if (gone) for (const k of DROP_KEYS) if ((S[k] || []).some(x => gone.has(x.id))) { S[k] = S[k].filter(x => !gone.has(x.id)); did = true; }
+  return did;
 }
 /* every line written by mistake can be cancelled by who wrote it or by a supervisor; a line stays in the history */
-const KEEP_EV = VISIT_EV.concat(CANCEL_EV, ['Referral closed', 'Files joined', 'File removed', 'File restored', 'File erased', 'Weekend programme', 'Week plan', 'Week mark', 'Week closed', 'Week draft dropped']);
+const KEEP_EV = VISIT_EV.concat(CANCEL_EV, ['Record back', 'Referral closed', 'Files joined', 'File removed', 'File restored', 'File erased', 'Weekend programme', 'Week plan', 'Week mark', 'Week closed', 'Week draft dropped']);
 function lastOfType(c, type) { let last = null; S.moves.forEach(m => { if (String(m.childId) === String(c.id) && m.type === type && (!last || (m.date || '') >= (last.date || ''))) last = m; }); return last; }
 function moveCan(m) {
   const c = child(m.childId); if (!c || m.src) return false; const last = lastOfType(c, m.type); if (!last || last.id !== m.id) return false;
@@ -9352,7 +9377,7 @@ FORMS.schoolpaper = function (o, f) {
   resAttach(c, 'School certificate', '', what, o.date); c.updatedAt = today(); save(); toast('Certificate saved', 'ok'); resGo(o, c);
 };
 /* a paper leaves the file for everyone, as Remove in Documents does */
-function resDocOff(c, ids) { const L = new Set(ids); c.docs = (c.docs || []).filter(d => !L.has(d.id)); c.docsGone = uniq((c.docsGone || []).concat(ids)); for (const id of ids) { filesOutSet(filesOut().filter(x => x !== id)); fileLocalDel(id); } resDelSet(uniq(resDelOut().concat(ids))); resDelFlush(); }
+function resDocOff(c, ids) { const L = new Set(ids); c.docs = (c.docs || []).filter(d => !L.has(d.id)); for (const id of ids) c.docsGone = docsOff(c.docsGone, id); fileDrop(ids); }
 /* with no internet the paper is deleted from the database later: at the next opening, when internet is back, or within a minute */
 const RES_DEL = 'cyp-filedel';
 function resDelOut() { try { return JSON.parse(lsGet(RES_DEL) || '[]'); } catch (e) { return []; } }
@@ -12961,6 +12986,7 @@ const ASK = [
     ['How do I enter?', ['Open the app.', 'Tap your name.', 'Sign in with Google.']],
     ['Somebody else used this phone. How do I enter with my name?', ['Tap More.', 'Tap Sign out.', 'Tap your name and sign in with Google.']],
     ['Does it work without internet?', ['Yes. The app opens and saves without internet.', 'When internet is back, the app sends what you recorded.', 'It receives what the others recorded at the same time.']],
+    ['How do I undo the last thing I did?', ['On a computer press Ctrl+Z, on a Mac Cmd+Z.', 'Press it again to undo the thing before.', 'Ctrl+Y puts it back, on a Mac Cmd+Shift+Z.']],
     ['Something is not clear or is wrong. How do I say it?', ['Tap More, then Comment.', 'The app goes back to the page you were on.', 'Tap the word or the place you want to comment and write.']] ] },
   { k: 'home', t: 'Home', q: [
     ['Where do I start?', ['Look at the box of your centre or section.', 'The first button is what you do every day.', 'Your tasks are on the same page.']],
@@ -13036,6 +13062,7 @@ const ASK_MORE = [
   'Register: there is no mark for a person who comes late. Mark Present.',
   'Register of boys only or girls only: tap Boys or Girls. On a phone they are beside the search, in the Luigi under Filters. The names, "The others are present" and the Excel file of the centre follow the choice. A register that has only boys does not show them.',
   'Register of another day: tap Before and After beside the date. On a phone the other registers and the month are behind Change, beside the title. The register of a centre is marked only by the people who work in that centre; the others read the attendance in the file of the person, in the part Attendance.',
+  'Undo: on a computer Ctrl+Z (Cmd+Z on a Mac) takes back the last thing saved in this window, then the one before, up to 50 things. Ctrl+Y, Ctrl+Shift+Z or Cmd+Shift+Z puts it back. In a form not saved yet the keys act on what is written in the form. It ends when the page is closed or the person signs out. It does not work for a thing changed by somebody else after, or for a month whose report was sent. A phone has no such keys: tap the mark again to change it, or Cancel beside the line in the history of the person.',
   'Register: a mistake is changed by tapping the right mark on the row of the person. After the report of the month is sent, the records of that month are closed: ask the Education office.',
   'Luigi: the daily sheet is in Attendance. Tap a name to tick it, Undo takes back the last tap, then tap Finish the sheet. It can be changed after.',
   'File of a person: the buttons on top are Record a visit, Something happened, Refer to a section, Change status or centre, and Edit. The people of the centre of the person, the Family, School and Counselling Sections, the supervisors, the heads and the Education office change a file. The others read it, and they can write Something happened and refer the person.',
@@ -13057,6 +13084,7 @@ const ASK_MORE = [
   'School results: the School Section has it in the menu, everyone else finds it in More. Report cards has every pupil for one term, Exams and certificates has the results of one year. To write shows the pupils with nothing written yet. Everyone reads the results and opens the papers. The School Section and the Education office write them.',
   'Report cards, results slips of the Examinations Council of Zambia and class lists in Word or PDF: open School results, then Read Word or PDF, and choose one or more files. The app reads the names, the scores and the marks and proposes the pupil. It says what the file does not hold and what it could not read. Check the pupil and the marks, then Save the results. One file can also be chosen in Add a result: it fills the form. A photo or a scan has no words to read: add it with Add a result and type the numbers.',
   'A result saved for the wrong pupil: open it with Change, then Delete this result. The paper goes too. Then add it again for the right pupil.',
+  'Check the register for the pupils (School Section and Education office): open Pupils by school, then Check the register on top. Each line changes what the pupil does by day, school, grade and status. Choose a school to see only its pupils. Something missing shows the files with no school or no grade, and the people of Minsundu and Nkwazi whose file does not say what they do by day. The School Section has Pupils by school in the menu, before People (Pupils on a phone).',
   'Check the register: open Attendance of a centre, then Check the register (on a phone behind Change). It lists everyone on the register, and each line changes phase, status, school and class. To check keeps only the people who may have left or are in another phase, Something missing only the files with a gap.',
   'Externals: the people who come from outside only for sport. People has the button Externals over the list. They are on the registers of their sport, and the registers and the totals of the centres leave them out. A coach who makes the file of a new player chooses Externals as the phase. The Education office moves a file there: open the file, Change status or centre, Move to another centre, Externals.',
   'Sports: the coaches use Players and Attendance. Add a player looks for the person in all the files first, New player makes the file. Remove a player takes the person off the sport, the file stays. Groups are changed by the head of the sport. Case studies of Sports are in Reports, Case studies.',
@@ -13169,7 +13197,7 @@ function troubleFlush(oldOnly) {
   S.trouble = S.trouble || [];
   for (const t of send) S.trouble.push({ id: uid('tr'), ts: Date.now(), date: t.day, dev: devId(), v: t.v, phone: t.phone ? 1 : 0, items: Object.entries(t.items).map(([k, n]) => k.split(TR_SEP).concat(n)) });
   lsSet(TR_KEY, JSON.stringify(A.filter(t => !send.includes(t))));
-  troublePrune(); save(); return send.length;
+  troublePrune(); autoSave(); return send.length;
 }
 function trVer(v) { return (String(v || '').match(/\d+/g) || []).map(Number); }
 function trVerCmp(a, b) { const x = trVer(a), y = trVer(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
@@ -15636,29 +15664,32 @@ FORMS.pin = function (o) {
    ==================================================================== */
 var _NOSTAMP = false, _SNAP = null, _ASNAP = null;
 const SYNC_KEYS = ['visits', 'sessions', 'events', 'moves', 'plans', 'feedback', 'trouble'];
-function noStamp() { _NOSTAMP = true; setTimeout(() => { snapChildren(); _NOSTAMP = false; }, 0); }
+function noStamp() { undoClear(); _NOSTAMP = true; setTimeout(() => { snapChildren(); _NOSTAMP = false; }, 0); }
 function childSig(c) { const t = c.updatedTs; c.updatedTs = undefined; const s = JSON.stringify(c); c.updatedTs = t; return s; }
 function adminSig() { return JSON.stringify([S.staff, S.settings, S.reports]); }
-function snapChildren() { _SNAP = {}; for (const c of S.children) _SNAP[c.id] = childSig(c); _ASNAP = adminSig(); }
+function snapChildren() { _SNAP = {}; for (const c of S.children) _SNAP[c.id] = childSig(c); _ASNAP = adminSig(); undoBase(); }
 function syncMeta() {
   const m = S.meta.sync = S.meta.sync || {};
-  for (const k of ['att', 'sheets', 'photos', 'kids', 'newKids', 'rmPlans', 'done']) m[k] = m[k] || {};
+  for (const k of ['att', 'sheets', 'photos', 'kids', 'newKids', 'rmPlans', 'done', 'undone']) m[k] = m[k] || {};
   return m;
 }
-function touchAtt(d, id) { if (!GUEST) syncMeta().att[d + '|' + id] = Date.now(); }
-function touchSheet(d, type) { const m = syncMeta(), k = d + '|' + type; let e = m.sheets[k]; if (!e || typeof e !== 'object') e = m.sheets[k] = { ch: {}, full: e ? 1 : 0 }; e.ts = Date.now(); return e; }
-function touchDone(kind, id) { if (!GUEST) syncMeta().done[kind + '|' + id] = Date.now(); }
+/* touchAtt, touchSheet and touchDone are called before the change: Ctrl+Z (undo.js) reads there how it was */
+function touchAtt(d, id) { undoAtt(d, id); if (!GUEST) syncMeta().att[d + '|' + id] = Date.now(); }
+function touchSheet(d, type) { undoSheet(d, type); const m = syncMeta(), k = d + '|' + type; let e = m.sheets[k]; if (!e || typeof e !== 'object') e = m.sheets[k] = { ch: {}, full: e ? 1 : 0 }; e.ts = Date.now(); return e; }
+function touchDone(kind, id) { undoDone(kind, id); if (!GUEST) { const m = syncMeta(); m.done[kind + '|' + id] = Date.now(); delete m.undone[kind + '|' + id]; } }
+/* a save the app makes by itself: it is no step of Ctrl+Z */
+function autoSave() { UNDO.hold++; try { save(); } finally { UNDO.hold--; } }
 function stampChanges() {
   if (GUEST || _NOSTAMP || !S || !S.children) return;
   if (!_SNAP) { snapChildren(); return; }
-  const now = Date.now(), m = syncMeta();
+  const now = Date.now(), m = syncMeta(), ch = [], ad = _ASNAP;
   for (const c of S.children) {
     if (_SNAP[c.id] === undefined && !c.uid) { c.uid = uid('k'); m.newKids[c.uid] = 1; }
     const s = childSig(c);
-    if (_SNAP[c.id] !== s) { c.updatedTs = now; _SNAP[c.id] = s; m.kids[c.id] = now; }
+    if (_SNAP[c.id] !== s) { ch.push([String(c.id), _SNAP[c.id], s]); c.updatedTs = now; _SNAP[c.id] = s; m.kids[c.id] = now; }
   }
   const a = adminSig(); if (a !== _ASNAP) { _ASNAP = a; S.meta.adminTs = now; m.adminDirty = now; gaDirty(); }
-  asStamp();
+  asStamp(); undoStamp(ch, a !== ad ? ad : null, a);
   m.dirtyAt = now;
   schedulePush();
 }
@@ -15681,11 +15712,11 @@ function buildChanges() {
     f.sheets.push(out); }
   f.children = S.children.filter(c => m.kids[c.id]);
   f.newKids = f.children.filter(c => c.uid && m.newKids[c.uid]).map(c => c.uid);
-  f.photos = {}; for (const id of Object.keys(m.photos)) if (photos()[id]) f.photos[id] = photos()[id];
+  f.photos = {}; for (const id of Object.keys(m.photos)) if (photos()[id] || rawChild(id)) f.photos[id] = photos()[id] || ''; /* '' takes the photo off (beta 1.99) */
   f.plansRemoved = Object.keys(m.rmPlans);
-  f.done = Object.keys(m.done);
+  f.done = Object.keys(m.done); f.undone = Object.keys(m.undone);
   if (m.adminDirty) f.admin = { ts: S.meta.adminTs || m.adminDirty, staff: S.staff, settings: S.settings, reports: S.reports };
-  f.count = { children: f.children.length, attendance: nAtt, sheets: f.sheets.length, visits: f.visits.length, sessions: f.sessions.length, events: f.events.length, moves: f.moves.length, plans: f.plans.length + f.plansRemoved.length, other: Object.keys(f.photos).length + f.done.length + (f.admin ? 1 : 0) + (f.feedback || []).length + (f.trouble || []).length };
+  f.count = { children: f.children.length, attendance: nAtt, sheets: f.sheets.length, visits: f.visits.length, sessions: f.sessions.length, events: f.events.length, moves: f.moves.length, plans: f.plans.length + f.plansRemoved.length, other: Object.keys(f.photos).length + f.done.length + f.undone.length + (f.admin ? 1 : 0) + (f.feedback || []).length + (f.trouble || []).length };
   f.empty = !Object.values(f.count).some(Boolean);
   return f;
 }
@@ -15693,7 +15724,7 @@ function ackChanges(f, mark) {
   const m = syncMeta(); m.base = m.base || {};
   for (const k of SYNC_KEYS) { const set = new Set(m.base[k] || []); for (const x of f[k] || []) set.add(x.id); m.base[k] = Array.from(set); }
   const clear = (o, ts) => { for (const k of Object.keys(o)) if ((ts ? ts(o[k]) : o[k]) <= mark) delete o[k]; };
-  clear(m.att); clear(m.sheets, e => (e && e.ts) || 0); clear(m.photos); clear(m.kids); clear(m.rmPlans); clear(m.done);
+  clear(m.att); clear(m.sheets, e => (e && e.ts) || 0); clear(m.photos); clear(m.kids); clear(m.rmPlans); clear(m.done); clear(m.undone);
   for (const u of f.newKids || []) delete m.newKids[u];
   if (m.adminDirty && m.adminDirty <= mark) m.adminDirty = 0;
   m.sentAt = Date.now();
@@ -15716,14 +15747,20 @@ function renameChild(oldId, newId) {
   const m = syncMeta(); for (const o of [m.kids, m.photos]) if (o[oldId] != null) { o[newId] = o[oldId]; delete o[oldId]; }
   for (const key of Object.keys(m.att)) if (key.endsWith('|' + oldId)) { m.att[key.slice(0, key.length - oldId.length) + newId] = m.att[key]; delete m.att[key]; }
   for (const e of Object.values(m.sheets)) if (e && e.ch && e.ch[oldId] != null) { e.ch[newId] = e.ch[oldId]; delete e.ch[oldId]; }
+  for (const e of S.events) if (e.rec) undoRecKid(e.rec, oldId, newId); undoRename(oldId, newId);
   if (_SNAP && _SNAP[oldId] !== undefined) { delete _SNAP[oldId]; _SNAP[newId] = childSig(c); }
 }
 
 /* add what another device recorded */
 /* terms, monthly reports and documents are lists inside the file of the child: two devices that add to the same file both keep their lines */
 const KID_LISTS = [['terms', x => x.y + '|' + x.t], ['monthly', x => x.m], ['docs', x => x.id], ['exams', x => x.id]]; /* beta 1.96: the exam results (results.js) */
+/* a document taken off can come back (beta 1.99): the list of the documents taken off keeps "id", then "id~1" when it comes back, "id~2" when it leaves again; the highest number wins, on every device */
+function docsLast(L, id) { let n = -1; for (const t of L || []) { const m = /^(.*)~(\d+)$/.exec(t), i = m ? m[1] : t; if (i === id) n = Math.max(n, m ? Number(m[2]) : 0); } return n; }
+function docsGone(L) { return new Set(uniq((L || []).map(t => t.replace(/~\d+$/, ''))).filter(id => docsLast(L, id) % 2 === 0)); }
+function docsOff(L, id) { const n = docsLast(L, id); return n >= 0 && n % 2 === 0 ? L : (L || []).concat(n < 0 ? id : id + '~' + (n + 1)); }
+function docsBack(L, id) { const n = docsLast(L, id); return n >= 0 && n % 2 === 0 ? L.concat(id + '~' + (n + 1)) : L || []; }
 function joinKidLists(mine, ic, icNewer) {
-  const out = { docsGone: uniq((mine.docsGone || []).concat(ic.docsGone || [])) }, gone = new Set(out.docsGone);
+  const out = { docsGone: uniq((mine.docsGone || []).concat(ic.docsGone || [])) }, gone = docsGone(out.docsGone);
   for (const [k, key] of KID_LISTS) { const map = new Map();
     for (const [list, wins] of [[mine[k] || [], !icNewer], [ic[k] || [], icNewer]]) for (const x of list) { const id = key(x), old = map.get(id); if (!old || (x.ts || 0) > (old.x.ts || 0) || ((x.ts || 0) === (old.x.ts || 0) && wins)) map.set(id, { x }); }
     out[k] = Array.from(map.values()).map(e => e.x).filter(x => k !== 'docs' || !gone.has(x.id)); }
@@ -15758,13 +15795,14 @@ function mergeIncoming(inc, opt) {
       if (putKidLists(mine, joined, ic)) { mine.updatedTs = Date.now(); m.kids[mine.id] = mine.updatedTs; if (!newer) out.updated++; } }
     else { const nc = Object.assign({}, ic, { id: target }); S.children.push(nc); if (nc.uid) byUid[nc.uid] = nc; out.children++; }
   }
-  for (const [id, src] of Object.entries(inc.photos || {})) { const t = mapId(id); if (child(t)) { photos()[t] = src; out.photos++; } }
-  const fix = x => { if (x.childId != null) x.childId = mapId(x.childId); if (Array.isArray(x.children)) x.children = x.children.map(mapId); return x; };
+  for (const [id, src] of Object.entries(inc.photos || {})) { const t = mapId(id); if (child(t)) { if (src) photos()[t] = src; else delete photos()[t]; out.photos++; } }
+  const fix = x => { if (x.rec) x.rec = fix(Object.assign({}, x.rec)); if (x.childId != null) x.childId = mapId(x.childId); if (Array.isArray(x.children)) x.children = x.children.map(mapId); return x; };
   for (const k of SYNC_KEYS) { S[k] = S[k] || []; const have = new Set(S[k].map(x => x.id)), bs = new Set(m.base[k] || []);
     for (const x of inc[k] || []) { if (!have.has(x.id)) { S[k].push(fix(Object.assign({}, x))); have.add(x.id); out[k]++; } bs.add(x.id); }
     m.base[k] = Array.from(bs); }
   if ((inc.plansRemoved || []).length) { const rm = new Set(inc.plansRemoved), n0 = S.plans.length; S.plans = S.plans.filter(p => !rm.has(p.id)); out.plans += n0 - S.plans.length; }
   for (const key of inc.done || []) { const i = key.indexOf('|'), arr = key.slice(0, i) === 'visit' ? S.visits : S.sessions, it = arr.find(x => x.id === key.slice(i + 1)); if (it && !it.actionDone) it.actionDone = true; }
+  for (const key of inc.undone || []) { const i = key.indexOf('|'), it = (key.slice(0, i) === 'visit' ? S.visits : S.sessions).find(x => x.id === key.slice(i + 1)); if (it) it.actionDone = false; }
   for (const [k, ids] of Object.entries(inc.actionsDone || {})) { const set = new Set(ids); for (const x of S[k] || []) if (set.has(x.id) && x.action && !x.actionDone) x.actionDone = true; }
   for (const [d, day] of Object.entries(inc.attendance || {})) { S.attendance[d] = S.attendance[d] || {}; for (const [id0, v] of Object.entries(day)) { const id = mapId(id0); if ((S.attendance[d][id] || '') !== v) { if (v) S.attendance[d][id] = v; else delete S.attendance[d][id]; out.att++; } } }
   for (const s0 of inc.sheets || []) {
@@ -15783,6 +15821,7 @@ function mergeIncoming(inc, opt) {
   if (inc.admin && (inc.admin.ts || 0) > (S.meta.adminTs || 0)) { S.staff = inc.admin.staff; S.settings = inc.admin.settings; S.reports = inc.admin.reports || {}; S.meta.adminTs = inc.admin.ts; out.admin = 1; S.meta.sportSeed = 0; mergeSports(); S.meta.regSeed = 0; mergeReg(); /* a staff list sent by an older version still has the two coaches as one person */
     if (USER && !GUEST) { USER = S.staff.find(x => x.id === USER.id && x.active) || null; } }
   if (typeof joinMark === 'function') joinMark();
+  dropCancelled();
   return out;
 }
 function mergeText(o) {
@@ -15872,7 +15911,7 @@ function syncMoveOk(was, now) {
 function syncMoved(cfg, url) { const c = syncCfg(); if (!c || c.url !== cfg.url) return; c.url = url; if (c !== window.CYP_SYNC) lsSet('cyp-sync', JSON.stringify(c)); }
 function pendingCount() { if (!S.meta.sync) return 0; const f = buildChanges(); return f.empty ? 0 : Object.values(f.count).reduce((a, b) => a + b, 0); }
 function sharedState() { const m = S.meta.sync; S.meta.sync = undefined; let s; try { s = JSON.stringify(S); } finally { S.meta.sync = m; } return s; }
-function freshMeta(seq, gen) { const m = { shared: 1, gen: gen || '', cursor: seq, base: {}, att: {}, sheets: {}, photos: {}, kids: {}, newKids: {}, rmPlans: {}, done: {}, loadedAt: Date.now(), sentAt: Date.now(), dirtyAt: 0, adminDirty: 0 }; for (const k of SYNC_KEYS) m.base[k] = (S[k] || []).map(x => x.id); return m; }
+function freshMeta(seq, gen) { const m = { shared: 1, gen: gen || '', cursor: seq, base: {}, att: {}, sheets: {}, photos: {}, kids: {}, newKids: {}, rmPlans: {}, done: {}, undone: {}, loadedAt: Date.now(), sentAt: Date.now(), dirtyAt: 0, adminDirty: 0 }; for (const k of SYNC_KEYS) m.base[k] = (S[k] || []).map(x => x.id); return m; }
 function rawSave() { const n = _NOSTAMP; _NOSTAMP = true; try { save(); } finally { _NOSTAMP = n; } }
 /* first device: its records become the shared database */
 async function syncStart(restart, newKey) {
@@ -15887,6 +15926,7 @@ async function syncStart(restart, newKey) {
 }
 /* any other device: it takes the shared database */
 async function syncLoad() {
+  undoClear();
   const r = await syncPost({ action: 'snapshot_get' });
   if (!r.ok) throw new Error(r.error === 'empty' ? 'the shared database is still empty' : (r.error || 'not loaded'));
   const d = JSON.parse(r.state), uidNow = USER && USER.id;
@@ -16238,7 +16278,7 @@ async function gaClaimsIn() {
       if (!em || !p.active || !st || !st.active || isSite(st) || gaMails(st).length || sent.has(em) || S.staff.some(x => gaMails(x).includes(em))) continue;
       st.email = em; n++;
     }
-    if (n) { save(); if (location.hash.startsWith('#/staff')) render(); }
+    if (n) { autoSave(); if (location.hash.startsWith('#/staff')) render(); }
     /* a device with a version before 1.87 sends one address for each person: the others go back on the database */
     const there = new Set((r.people || []).filter(p => p.active).map(p => gaMail(p.email))); if (gaPeople().some(x => x.active && !there.has(x.email))) gaDirty();
   } catch (e) {}
@@ -16318,6 +16358,311 @@ document.addEventListener('input', e => {
   if (e.target.id !== 'gaq') return;
   UI.gaQ = e.target.value; const n = gaFilter(); if (UI.gaQ.trim()) troubleWord(UI.gaQ.trim(), n > 0); /* a name nobody finds is counted, like every search (beta 1.38) */
 });
+/* ====================================================================
+   Undo and redo from the keyboard (beta 1.99; the owner, 30/12: "cmd z, control z undoes the last thing done, put the shortcut to restore too").
+   Cmd+Z or Ctrl+Z takes back the last thing saved in this window, then the one before; Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y put it back.
+   A computer only: a phone has no such keys and keeps nothing here.
+
+   Inside a text half written the browser does it, as in every page. In a form not saved yet the keys act on its text, ticks and choices, never on what is saved.
+
+   What is kept: every save() passes through stampChanges(), which calls undoStamp(): what changed since the save before is one step (the saves of one tap
+   are one step). A step holds, for each thing, how it was and how it is. It lives in this window, for the person who is signed in: it is not saved and not sent.
+   Undo writes new changes, sent like all the others: a mark, a field or a choice takes the value of before; a record made is cancelled ("Record cancelled",
+   as with Cancel); a record cancelled comes back with "Record back" (docs.js, dropCancelled); a new file goes to the recycle bin and comes back from there.
+   It is refused when somebody changed the same thing after, when somebody answered it, or when the report of that month was sent.
+   Saves made by the app alone (autoSave) and what arrives from the others are no step. A new kind of record or list needs nothing here;
+   a new store outside SYNC_KEYS, S.children, S.attendance, the Luigi sheets, S.staff, S.settings and S.reports does.
+   ==================================================================== */
+const UN_MAX = 50, UN_FILE_MIN = 30, UN_HOLD = 'cyp-filehold';
+const UN_REC = ['visits', 'sessions', 'events', 'moves', 'plans', 'feedback'];
+const UN_WALL = ['Files joined', 'File erased', 'File restored'];
+const UN_SOFT = ['updatedAt', 'updatedBy']; /* who and when: they follow the step and stop nothing */
+const UN_OFF = { terms: x => ({ y: x.y, t: x.t }), exams: x => ({ id: x.id, exam: x.exam, y: x.y }), monthly: x => ({ m: x.m }) };
+var UNDO = { past: [], next: [], g: 0, gAt: -1e9, hold: 0, on: false, S: null, who: '', recs: null, ph: null, att: {}, sheets: {}, done: {}, files: [], typed: null, form: null, saved: new WeakSet(), fs: null, fon: false };
+
+function undoOn() { return !!UNDO && !GUEST && !!USER && !isPhone(); }
+function undoWho() { return USER ? USER.id + '|' + (REAL ? REAL.id : '') : ''; }
+function undoCopy(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+function undoJ(x) { return x === undefined ? '' : JSON.stringify(x); } /* '' is "not there" */
+/* the fields of a file: a field that is empty and one that is not there are the same thing. A field that was not there is left empty, never deleted: the other devices put the fields that arrive over their own and
+   would keep one that does not arrive (mergeIncoming) */
+function undoF(x) { return x === null || x === '' ? '' : undoJ(x); }
+function undoPutF(c, p, j) { if (j || p.length > 1) return undoPut(c, p, j); c[p[0]] = typeof c[p[0]] === 'string' ? '' : null; }
+function undoKey(d, k) { return d + '|' + k; }
+function undoCut(key) { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1)]; }
+
+/* ---------- how things are now, to see what the next save changes ---------- */
+function undoBase() {
+  if (!UNDO) return; UNDO.att = {}; UNDO.sheets = {}; UNDO.done = {};
+  if (!undoOn()) { UNDO.recs = null; return; }
+  if (!UNDO.past.length && !UNDO.next.length) UNDO.who = undoWho();
+  UNDO.S = S; UNDO.recs = {}; for (const k of UN_REC) UNDO.recs[k] = new Map((S[k] || []).map(x => [x.id, x]));
+  UNDO.ph = Object.assign({}, S.photos || {});
+}
+function undoClear() { if (!UNDO) return; const L = UNDO.past.concat(UNDO.next); undoDropped(L); UNDO.past = []; UNDO.next = []; UNDO.recs = null; undoHoldSync(); }
+/* a page is drawn: the first one after the sign-in, or for another person, starts from nothing; signed out, nothing is kept */
+function undoReady() { if (!USER || GUEST) { if (UNDO.recs) undoClear(); return; } if (undoOn() && (!UNDO.recs || UNDO.S !== S || UNDO.who !== undoWho())) { undoClear(); undoBase(); } }
+/* called before a mark, a sheet or an action changes */
+function undoAtt(d, id) { if (!UNDO || !UNDO.recs) return; const k = undoKey(d, id); if (!(k in UNDO.att)) UNDO.att[k] = (S.attendance[d] || {})[id] || ''; }
+function undoSheetNow(d, type) {
+  const o = { on: [], staffIds: [], staff: '', notes: '', findings: '' };
+  for (const s of S.outreach || []) if (s.date === d && s.type === type) { o.on = o.on.concat((s.children || []).map(String)); if ((s.staffIds || []).length || s.staff) { o.staffIds = (s.staffIds || []).slice(); o.staff = s.staff || ''; } o.notes = o.notes || s.notes || ''; o.findings = o.findings || s.findings || ''; }
+  o.on = uniq(o.on); return o;
+}
+function undoSheet(d, type) { if (!UNDO || !UNDO.recs) return; const k = undoKey(d, type); if (!(k in UNDO.sheets)) UNDO.sheets[k] = undoSheetNow(d, type); }
+function undoDone(kind, id) { if (UNDO && UNDO.recs) UNDO.done[undoKey(kind, id)] = 1; }
+
+/* ---------- what changed ---------- */
+function undoPlain(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function undoDiff(a, b, path, out, skip, val) {
+  const J = val || undoJ;
+  for (const k of uniq(Object.keys(a).concat(Object.keys(b)))) { if (skip && skip.includes(k)) continue; const x = a[k], y = b[k];
+    if (undoPlain(x) && undoPlain(y)) undoDiff(x, y, path.concat(k), out, null, val); else if (J(x) !== J(y)) out[JSON.stringify(path.concat(k))] = [J(x), J(y)]; }
+  return out;
+}
+function undoItem(x) { return !x || x.off ? '' : undoJ(x); } /* a line taken off a list is a line that is not there */
+function undoSame(a, b) { const f = s => { if (!s) return ''; const o = JSON.parse(s); delete o.ts; return JSON.stringify(o); }; return a === b || f(a) === f(b); }
+function undoKid(a, b) {
+  const D = { f: undoDiff(a, b, [], {}, KID_LISTS.map(x => x[0]).concat('docsGone', 'updatedTs'), undoF), l: {} };
+  for (const [k, key] of KID_LISTS) { const A = new Map((a[k] || []).map(x => [String(key(x)), x])), B = new Map((b[k] || []).map(x => [String(key(x)), x]));
+    for (const id of uniq([...A.keys(), ...B.keys()])) { const x = undoItem(A.get(id)), y = undoItem(B.get(id)); if (x !== y) D.l[k + '|' + id] = [x, y]; } }
+  return D;
+}
+function undoAdmin(s) { const [staff, settings, reports] = JSON.parse(s); return { staff: Object.fromEntries((staff || []).map(x => [x.id, x])), settings: settings || {}, reports: reports || {} }; }
+function undoNew() { return { gs: [UNDO.g], at: Date.now(), say: '', kids: {}, made: {}, admin: {}, att: {}, sheets: {}, done: {}, ph: {}, add: [], out: [], cancels: {}, rm: [], wall: false }; }
+function undoEmpty(s) { return !s.wall && !s.add.length && !s.out.length && !s.rm.length && !['kids', 'made', 'admin', 'att', 'sheets', 'done', 'ph'].some(k => Object.keys(s[k]).length); }
+
+/* kids: [id, before, now] of the files that changed; was: the staff list, settings and reports before, null when they did not change */
+function undoStamp(kids, was, now) {
+  if (!undoOn()) { if (UNDO.recs) undoClear(); return; }
+  if (UNDO.S !== S || !UNDO.recs || UNDO.who !== undoWho()) { undoClear(); undoBase(); return; }
+  if (UNDO.on || UNDO.hold) { undoBase(); return; }
+  dropCancelled();
+  const s = undoNew(), m = syncMeta(), seen = {};
+  for (const k of UN_REC) { const had = UNDO.recs[k], have = new Set(); for (const x of S[k] || []) { have.add(x.id); if (!had.has(x.id)) (seen[k] = seen[k] || []).push(x); } s['_' + k] = [...had.keys()].filter(id => !have.has(id)).map(id => had.get(id)); }
+  for (const e of seen.events || []) { if (UN_WALL.includes(e.type)) s.wall = true; else if (e.type === 'File removed') s.rm.push({ id: e.id, drop: String(e.drop), mine: 1 }); else if (e.ref && CANCEL_EV.includes(e.type)) s.cancels[e.ref] = undoCopy(e); }
+  const gone = new Set(s.rm.map(x => x.drop)), born = new Set();
+  for (const [id, a, b] of kids) { if (a === undefined) { s.made[id] = { ev: '' }; born.add(String(id)); continue; } const D = undoKid(JSON.parse(a), JSON.parse(b)); if (Object.keys(D.l).length || Object.keys(D.f).some(k => !UN_SOFT.includes(JSON.parse(k)[0]))) s.kids[id] = D; }
+  for (const k of UN_REC) { for (const x of seen[k] || []) if (k !== 'events' || !(UN_WALL.includes(x.type) || x.type === 'File removed' || CANCEL_EV.includes(x.type))) s.add.push({ k, id: x.id, rec: undoCopy(x) });
+    for (const x of s['_' + k]) { if (s.cancels[x.id] || (k === 'plans' && m.rmPlans[x.id])) s.out.push({ k, id: x.id, rec: undoCopy(x) }); else if (!(gone.size && (gone.has(String(x.childId)) || k === 'sessions'))) s.wall = true; }
+    delete s['_' + k]; }
+  if (was) s.admin = undoDiff(undoAdmin(was), undoAdmin(now), [], {});
+  for (const [key, a] of Object.entries(UNDO.att)) { const [d, id] = undoCut(key), b = (S.attendance[d] || {})[id] || ''; if (a !== b) s.att[key] = [a, b]; }
+  for (const [key, a] of Object.entries(UNDO.sheets)) { const [d, t] = undoCut(key), b = undoSheetNow(d, t), x = {}, A = new Set(a.on), B = new Set(b.on);
+    const ch = {}; for (const id of uniq(a.on.concat(b.on))) if (A.has(id) !== B.has(id)) ch[id] = [A.has(id) ? 1 : 0, B.has(id) ? 1 : 0]; if (Object.keys(ch).length) x.ch = ch;
+    if (undoJ(a.staffIds) !== undoJ(b.staffIds)) x.staff = [a.staffIds, b.staffIds, a.staff]; for (const f of ['notes', 'findings']) if (a[f] !== b[f]) x[f] = [a[f], b[f]];
+    if (Object.keys(x).length) s.sheets[key] = x; }
+  for (const key of Object.keys(UNDO.done)) s.done[key] = 1;
+  for (const id of Object.keys(m.photos)) { const a = UNDO.ph[id] || '', b = photos()[id] || ''; if (a !== b && !born.has(String(id))) s.ph[id] = [a, b]; }
+  undoBase(); if (undoEmpty(s)) return;
+  UNDO.typed = null; if (UNDO.form) UNDO.saved.add(UNDO.form);
+  undoDropped(UNDO.next); UNDO.next = [];
+  const last = UNDO.past[UNDO.past.length - 1];
+  if (last && last.gs.includes(UNDO.g)) { undoJoin(last, s); if (undoEmpty(last)) UNDO.past.pop(); } else UNDO.past.push(s);
+  if (UNDO.past.length > UN_MAX) undoDropped(UNDO.past.splice(0, UNDO.past.length - UN_MAX));
+  undoHoldSync();
+}
+/* two saves of the same tap are one step: before the first, after the second */
+function undoJoin(a, b) {
+  const pair = (A, B) => { for (const [k, v] of Object.entries(B)) { if (A[k]) { const x = [A[k][0], v[1]].concat(A[k].slice(2)); if (undoJ(x[0]) === undoJ(x[1])) delete A[k]; else A[k] = x; } else A[k] = v; } };
+  a.at = b.at; if (!a.say) a.say = b.say; a.wall = a.wall || b.wall; pair(a.admin, b.admin); pair(a.att, b.att); pair(a.ph, b.ph); Object.assign(a.done, b.done); Object.assign(a.made, b.made); a.rm = a.rm.concat(b.rm);
+  for (const [id, D] of Object.entries(b.kids)) { if (a.made[id]) continue; const o = a.kids[id]; if (!o) { a.kids[id] = D; continue; } pair(o.f, D.f); pair(o.l, D.l); if (!Object.keys(o.f).length && !Object.keys(o.l).length) delete a.kids[id]; }
+  for (const [k, x] of Object.entries(b.sheets)) { const o = a.sheets[k] = a.sheets[k] || {}; if (x.ch) pair(o.ch = o.ch || {}, x.ch); pair(o, Object.fromEntries(Object.entries(x).filter(e => e[0] !== 'ch'))); if (o.ch && !Object.keys(o.ch).length) delete o.ch; if (!Object.keys(o).length) delete a.sheets[k]; }
+  for (const x of b.out) { const i = a.add.findIndex(y => y.id === x.id); if (i >= 0) { a.add.splice(i, 1); delete b.cancels[x.id]; } else a.out.push(x); }
+  a.add = a.add.concat(b.add); Object.assign(a.cancels, b.cancels);
+}
+/* the words of the green message say what the step was */
+function undoNote(msg) { const s = UNDO && UNDO.past[UNDO.past.length - 1]; if (s && !UNDO.on && !s.say && (s.gs.includes(UNDO.g) || Date.now() - s.at < 1500)) s.say = String(msg || ''); }
+
+/* ---------- a child that gets another ID ---------- */
+function undoRename(was, id) {
+  if (!UNDO || !UNDO.recs) return; const re = k => k === was ? id : k.startsWith(was + '@') ? id + k.slice(was.length) : k, keys = o => { for (const k of Object.keys(o)) { const n = re(k); if (n !== k) { o[n] = o[k]; delete o[k]; } } };
+  const att = o => { for (const k of Object.keys(o)) { const [d, i] = undoCut(k), n = re(i); if (n !== i) { o[undoKey(d, n)] = o[k]; delete o[k]; } } };
+  att(UNDO.att); for (const s of UNDO.past.concat(UNDO.next)) { keys(s.kids); keys(s.made); keys(s.ph); att(s.att); for (const x of Object.values(s.sheets)) if (x.ch) keys(x.ch); for (const x of s.add.concat(s.out)) undoRecKid(x.rec, was, id); for (const x of s.rm) x.drop = re(x.drop); }
+}
+function undoRecKid(r, was, id) { if (!r) return; if (String(r.childId) === was) r.childId = id; if (Array.isArray(r.children)) r.children = r.children.map(x => String(x) === was ? id : x); }
+
+/* ---------- files (photos of the visits, documents): what a step takes off is deleted for good later ---------- */
+function undoFile(id, kind) { if (undoOn()) UNDO.files.push({ id, kind, g: UNDO.g, at: Date.now(), out: false }); }
+/* a document or a photo leaves the records. On a computer it waits while the step can be taken back, half an hour at most; a phone deletes it at once */
+function fileDrop(ids) {
+  for (const id of ids) { if (!undoOn()) { undoFileKill(id); continue; }
+    const out = filesOut().includes(id); if (out) filesOutSet(filesOut().filter(x => x !== id)); UNDO.files = UNDO.files.filter(f => f.id !== id); UNDO.files.push({ id, kind: 'del', g: UNDO.g, at: Date.now(), out }); }
+  undoHoldSync();
+}
+function undoFileKill(id) { filesOutSet(filesOut().filter(x => x !== id)); fileLocalDel(id); resDelSet(uniq(resDelOut().concat(id))); resDelFlush(); }
+function undoFileUsed(id) { const T = S_REAL || S; return JSON.stringify([T.children, T.visits, T.sessions, (T.events || []).filter(e => e.type !== 'Record back')], (k, v) => k === 'docsGone' ? undefined : v).includes('"' + id + '"'); }
+function undoFilesOf(s) { return UNDO.files.filter(f => s.gs.includes(f.g)); }
+/* in danger: taken off by a step that stands, or made by a step taken back */
+function undoFileRisk(f) { const inn = L => L.some(s => s.gs.includes(f.g)); return f.kind === 'del' ? !inn(UNDO.next) : inn(UNDO.next); }
+/* the files in danger are written on the device, one line for each window: an app closed in the middle deletes them at the next opening (undoStart) */
+function undoHoldAll() { try { return JSON.parse(lsGet(UN_HOLD) || '{}') || {}; } catch (e) { return {}; } }
+function undoHoldSync() { const A = undoHoldAll(), L = UNDO.files.filter(f => !f.dead && undoFileRisk(f)).map(f => f.id); if (!L.length && !A[TAB_ID]) return; if (L.length) A[TAB_ID] = L; else delete A[TAB_ID]; lsSet(UN_HOLD, Object.keys(A).length ? JSON.stringify(A) : null); }
+function undoHeld() { return undoHoldAll()[TAB_ID] || []; }
+function undoFileEnd(f) { f.dead = true; if (undoHeld().includes(f.id) && !undoFileUsed(f.id)) undoFileKill(f.id); }
+function undoDropped(L) { if (!L.length) return; for (const s of L) { const F = undoFilesOf(s); for (const f of F) if (!f.dead && undoFileRisk(f)) undoFileEnd(f); UNDO.files = UNDO.files.filter(f => !F.includes(f)); } }
+setInterval(() => { if (!UNDO || !UNDO.files.length || !S) return; for (const f of UNDO.files) if (f.kind === 'del' && !f.dead && Date.now() - f.at > UN_FILE_MIN * 60000 && undoFileRisk(f)) undoFileEnd(f); undoHoldSync(); }, 60000);
+/* the app was closed with files still waiting: they go now */
+function undoStart() { const L = Object.values(undoHoldAll()).flat(); if (!L.length || GUEST) return; lsSet(UN_HOLD, null); for (const id of L) if (!undoFileUsed(id)) undoFileKill(id); }
+
+/* ---------- can the step be taken back, or put back? dir 0 is back to before, dir 1 is again ---------- */
+const UN_NO = { changed: 'This was changed again after. It stays as it is now', answered: 'Something was added to it after. It stays as it is now', wall: 'This cannot be undone with the keyboard', file: 'The document was deleted for good a while ago', taken: 'The file cannot be put back. Add it again' };
+function undoGet(o, p) { for (const k of p) { if (o == null) return undefined; o = o[k]; } return o; }
+function undoPut(o, p, j) { for (const k of p.slice(0, -1)) { if (!undoPlain(o[k])) { if (!j) return; o[k] = {}; } o = o[k]; } const k = p[p.length - 1]; if (j) o[k] = JSON.parse(j); else delete o[k]; }
+function undoStaffPath(p) { return p[0] === 'staff' ? [S.staff.find(x => x.id === p[1]), p.slice(2)] : [S[p[0]], p.slice(1)]; }
+function undoLock(s) {
+  const month = (d, k) => k && repLocked(String(d || '').slice(0, 7), k) ? String(d).slice(0, 7) + '|' + k : '';
+  for (const key of Object.keys(s.att)) { const [d, id] = undoCut(key), i = id.indexOf('@'), reg = i < 0 ? '' : id.slice(i + 1), c = child(i < 0 ? id : id.slice(0, i)); if (!c || ownReg(reg) || reg.startsWith('act:')) continue; const mk = repLockKids(d, [c]); if (mk) return mk; }
+  for (const key of Object.keys(s.sheets)) { const mk = month(undoCut(key)[0], 'Luigi'); if (mk) return mk; }
+  for (const { k, rec } of s.add.concat(s.out)) { const mk = k === 'visits' ? month(rec.date, ['Family', 'School'].includes(visitTeam(rec)) ? visitTeam(rec) : '') : k === 'sessions' ? month(rec.date, 'Counseling') : k === 'events' && rec.type === 'Group activity' ? month(rec.date, rec.section) : ''; if (mk) return mk; }
+  return '';
+}
+function undoWhy(s, dir) {
+  if (s.wall) return 'wall'; const want = v => v[dir ? 0 : 1], ids = new Set(s.add.concat(s.out).map(x => x.id).concat(Object.values(s.cancels).map(e => e.id)));
+  for (const f of undoFilesOf(s)) if (f.dead || (undoFileRisk(f) && !undoHeld().includes(f.id))) return 'file';
+  for (const [id, D] of Object.entries(s.kids)) { const c = rawChild(id); if (!c) return 'changed';
+    for (const [k, v] of Object.entries(D.f)) { const p = JSON.parse(k); if (!UN_SOFT.includes(p[0]) && undoF(undoGet(c, p)) !== want(v)) return 'changed'; }
+    for (const [k, v] of Object.entries(D.l)) { const [L, key] = undoCut(k), fn = KID_LISTS.find(x => x[0] === L)[1]; if (!undoSame(undoItem((c[L] || []).find(x => String(fn(x)) === key)), want(v))) return 'changed'; } }
+  for (const [k, v] of Object.entries(s.admin)) { const [o, p] = undoStaffPath(JSON.parse(k)); if (undoJ(p.length ? undoGet(o, p) : o) !== want(v)) return 'changed'; }
+  for (const [key, v] of Object.entries(s.att)) { const [d, id] = undoCut(key); if (((S.attendance[d] || {})[id] || '') !== want(v)) return 'changed'; }
+  for (const [key, x] of Object.entries(s.sheets)) { const [d, t] = undoCut(key), n = undoSheetNow(d, t); for (const [id, v] of Object.entries(x.ch || {})) if ((n.on.includes(id) ? 1 : 0) !== want(v)) return 'changed'; if (x.staff && undoJ(n.staffIds) !== undoJ(want(x.staff))) return 'changed'; for (const f of ['notes', 'findings']) if (x[f] && n[f] !== want(x[f])) return 'changed'; }
+  for (const key of Object.keys(s.done)) { const [k, id] = undoCut(key), it = (k === 'visit' ? S.visits : S.sessions).find(x => x.id === id); if (!it || !!it.actionDone !== !dir) return 'changed'; }
+  for (const [id, v] of Object.entries(s.ph)) if ((photos()[id] || '') !== want(v)) return 'changed';
+  const kin = x => s.made[String(x.childId)]; /* what belongs to the new file goes and comes with the file */
+  const here = x => (S[x.k] || []).some(r => r.id === x.id), stay = dir ? s.out : s.add;
+  for (const x of stay) if (!kin(x.rec) && !here(x)) return 'changed';
+  if (!dir) { /* somebody answered, closed or commented what was made, or wrote after it on the same thing */
+    const mine = new Set(s.add.map(x => x.id)), seq = s.add.filter(x => x.k === 'events' && x.rec.ref);
+    for (const e of S.events) { if (ids.has(e.id) || CANCEL_EV.includes(e.type) || e.type === 'Record back') continue; if (mine.has(e.ref) || mine.has(e.parent) || mine.has(e.visitId)) return 'answered'; if (seq.length && e.ref && e.by !== USER.id && seq.some(x => x.rec.ref === e.ref && (e.ts || 0) > (x.rec.ts || 0))) return 'answered'; }
+    if ((S.feedback || []).some(e => mine.has(e.ref) && !ids.has(e.id))) return 'answered';
+    for (const id of Object.keys(s.made)) { const mineKid = x => String(x.childId) === id || (x.children || []).map(String).includes(id); if (!rawChild(id)) return 'changed';
+      for (const k of UN_REC) if ((S[k] || []).some(x => !ids.has(x.id) && mineKid(x))) return 'answered';
+      for (const [d, day] of Object.entries(S.attendance || {})) for (const k of Object.keys(day || {})) if ((k === id || k.startsWith(id + '@')) && !s.att[undoKey(d, k)]) return 'answered';
+      for (const o of S.outreach || []) if ((o.children || []).map(String).includes(id) && !(s.sheets[undoKey(o.date, o.type)] || {}).ch) return 'answered'; }
+    for (const x of s.rm) { const e = rmEvents().find(z => z.id === x.id); if (!e || !e.pack || rawChild(x.drop)) return 'taken'; }
+  } else { for (const [id, x] of Object.entries(s.made)) { const e = rmEvents().find(z => z.id === x.ev); if (!e || !e.pack) return 'changed'; if (rawChild(id)) return 'taken'; } for (const x of s.rm) if (!rawChild(x.drop)) return 'changed'; }
+  return '';
+}
+
+/* ---------- take back, put back ---------- */
+function undoRecOff(x, s, why) { /* a record leaves the lists */
+  const m = syncMeta(), was = (S[x.k] || []).find(r => r.id === x.id); if (was) x.rec = undoCopy(was);
+  if (x.k === 'plans') { S.plans = plans().filter(p => p.id !== x.id); m.rmPlans[x.id] = Date.now(); return; }
+  const r = x.rec, old = s.cancels[x.id], kind = { events: 'event', moves: 'move', sessions: 'session' }[x.k] || x.k;
+  const e = old ? Object.assign({}, old, { id: uid('e'), date: today(), ts: Date.now() }) : { id: uid('e'), childId: String(r.childId || (r.children || [])[0] || ''), type: x.k === 'visits' ? 'Visit cancelled' : 'Record cancelled', ref: x.id, kind, date: today(), ts: Date.now(), note: (x.k === 'visits' ? [fmtDate(r.date), teamLabel(visitTeam(r)), r.purpose].filter(Boolean).join(' · ') : x.k === 'feedback' ? 'Comment' : recText(kind, r)) + ' · by ' + byText(r) + '. Why: ' + why, by: USER.id };
+  S.events.push(e);
+}
+function undoRecOn(x) { /* a record comes back */
+  const m = syncMeta();
+  if (x.k === 'plans') { if (!plans().some(p => p.id === x.id)) plans().push(undoCopy(x.rec)); delete m.rmPlans[x.id]; if (m.base && m.base.plans) m.base.plans = m.base.plans.filter(i => i !== x.id); return; }
+  const over = S.events.filter(e => e.ref === x.id && CANCEL_EV.includes(e.type)).map(e => e.id);
+  S.events.push({ id: uid('e'), childId: String(x.rec.childId || (x.rec.children || [])[0] || ''), type: 'Record back', k: x.k, ref: x.id, over, rec: undoCopy(x.rec), date: today(), ts: Date.now(), by: USER.id });
+}
+function undoKidOut(id, why, note) { const c = rawChild(id), e = { id: uid('e'), childId: '', type: 'File removed', drop: String(id), uid: c.uid || '', why, note, pack: binPack(c), date: today(), ts: Date.now(), by: USER.id }; S.events.push(e); RM_DIRTY = true; applyRemovals(); return e.id; }
+function undoKidBack(id, ref) { S.events.push({ id: uid('e'), childId: '', type: 'File restored', ref, drop: String(id), date: today(), ts: Date.now(), by: USER.id }); applyRestores(); if (rawChild(id)) syncMeta().kids[id] = Date.now(); }
+function undoApply(s, dir) {
+  const to = v => v[dir], m = syncMeta(), now = Date.now(), kin = x => s.made[String(x.childId)], made = Object.keys(s.made);
+  if (dir) { for (const id of made) undoKidBack(id, s.made[id].ev); } else for (const x of s.rm) undoKidBack(x.drop, x.id);
+  for (const [id, D] of Object.entries(s.kids)) { const c = rawChild(id);
+    for (const [k, v] of Object.entries(D.f)) { const p = JSON.parse(k); if (UN_SOFT.includes(p[0]) && undoF(undoGet(c, p)) !== v[dir ? 0 : 1]) continue; undoPutF(c, p, to(v)); }
+    for (const [k, v] of Object.entries(D.l)) { const [L, key] = undoCut(k), fn = KID_LISTS.find(x => x[0] === L)[1], j = to(v), old = JSON.parse(v[dir ? 0 : 1] || v[dir]), rest = (c[L] || []).filter(x => String(fn(x)) !== key);
+      if (L === 'docs') { c.docs = j ? rest.concat(JSON.parse(j)) : rest; c.docsGone = (j ? docsBack : docsOff)(c.docsGone, key); }
+      else c[L] = rest.concat(j ? Object.assign(JSON.parse(j), { ts: now }) : Object.assign(UN_OFF[L](old), { off: true, by: USER.id, on: today(), ts: now })); } }
+  for (const [k, v] of Object.entries(s.admin)) { const p = JSON.parse(k), [o, q] = undoStaffPath(p); if (p[0] === 'staff' && !q.length) { if (to(v)) S.staff.push(JSON.parse(to(v))); else S.staff = S.staff.filter(x => x !== o); } else undoPut(o, q, to(v)); }
+  for (const [key, v] of Object.entries(s.att)) { const [d, id] = undoCut(key); if (made.includes(id.split('@')[0])) continue; touchAtt(d, id); const day = S.attendance[d] = S.attendance[d] || {}; if (to(v)) day[id] = to(v); else delete day[id]; }
+  for (const [key, x] of Object.entries(s.sheets)) { const [d, t] = undoCut(key); for (const [id, v] of Object.entries(x.ch || {})) if (!made.includes(id)) luigiToggle(id, d, t, !!to(v));
+    if (x.staff || x.notes || x.findings) { const e = touchSheet(d, t), o = luigiSess(d, t, true); if (x.staff) { e.staff = 1; o.staffIds = to(x.staff).slice(); o.staff = o.staffIds.map(staffName).join(', ') || (dir ? '' : x.staff[2] || ''); } for (const f of ['notes', 'findings']) if (x[f]) { e[f] = 1; o[f] = to(x[f]); } luigiClean(); } }
+  for (const key of Object.keys(s.done)) { const [k, id] = undoCut(key), it = (k === 'visit' ? S.visits : S.sessions).find(x => x.id === id); if (dir) { it.actionDone = true; it.actionDoneBy = USER.id; it.actionDoneOn = today(); delete m.undone[key]; touchDone(k, id); } else { it.actionDone = false; delete it.actionDoneBy; delete it.actionDoneOn; delete m.done[key]; m.undone[key] = now; } }
+  for (const [id, v] of Object.entries(s.ph)) { if (to(v)) photos()[id] = to(v); else delete photos()[id]; m.photos[id] = now; }
+  const why = 'undone from the keyboard', off = dir ? s.out : s.add, on = dir ? s.add : s.out;
+  for (const x of off) if (!kin(x.rec)) undoRecOff(x, dir ? s : { cancels: {} }, why);
+  for (const x of on) if (!kin(x.rec)) undoRecOn(x);
+  if (dir) for (const x of s.rm) x.id = undoKidOut(x.drop, 'Made by mistake', 'Removed again from the keyboard'); else for (const id of made) s.made[id].ev = undoKidOut(id, 'Made by mistake', 'Taken back from the keyboard after it was added');
+  dropCancelled();
+  for (const f of undoFilesOf(s)) { const live = f.kind === 'del' ? !dir : !!dir; if (live) { if (f.out) { filesOutSet(uniq(filesOut().concat(f.id))); f.out = false; } } else if (filesOut().includes(f.id)) { f.out = true; filesOutSet(filesOut().filter(x => x !== f.id)); } }
+}
+
+/* ---------- the words ---------- */
+function undoMark(key, v) { const [d, id] = undoCut(key), c = attChild(id.split('@')[0]), mk = v[1] || ''; return (c ? fullName(c) : 'A mark') + ', ' + (mk ? (ATT_L[mk] || mk).toLowerCase() : 'mark taken off') + (d === today() ? '' : ', ' + fmtDate(d)); }
+function undoWord(s) {
+  const n = k => Object.keys(s[k]).length, only = k => ['kids', 'made', 'admin', 'att', 'sheets', 'done', 'ph'].every(x => x === k || !n(x)) && !s.add.length && !s.out.length && !s.rm.length;
+  if (only('att')) return n('att') === 1 ? undoMark(Object.keys(s.att)[0], Object.values(s.att)[0]) : n('att') + ' attendance marks';
+  const who = /^Saved: (.+)$/.exec(s.say); if (who && Object.keys(s.admin).some(k => JSON.parse(k)[0] === 'staff')) return 'staff list, ' + who[1];
+  if (s.say && !who && !/^(Saved|Added|Cancelled|Changes saved|Checked|Group saved)$/.test(s.say)) return s.say.split(/\. |, and /)[0].replace(/^Done: /, 'Task done, ').replace(/: /, ', ').replace(/\.$/, '');
+  if (n('sheets')) { const [key, x] = Object.entries(s.sheets)[0], [d, t] = undoCut(key), ch = Object.keys(x.ch || {}), c = ch.length === 1 && n('sheets') === 1 && child(ch[0]); return (c ? fullName(c) + ', ' : '') + (c ? t.toLowerCase() : t + ' sheet') + (d === today() ? '' : ', ' + fmtDate(d)); }
+  const kid = Object.keys(s.kids).concat(Object.keys(s.ph), Object.keys(s.made)).map(rawChild).filter(Boolean);
+  if (s.out.length && !s.add.length && Object.keys(s.cancels).length) return 'a line cancelled';
+  if (kid.length) return uniq(kid).length === 1 ? 'the file of ' + fullName(kid[0]) : uniq(kid).length + ' files';
+  if (n('admin')) return Object.keys(s.admin).some(k => JSON.parse(k)[0] === 'staff') ? 'staff list' : 'settings';
+  const r = s.add.concat(s.out)[0]; if (r && r.k === 'plans') { const c = child(r.rec.childId), k = s.add.concat(s.out).length; return (k === 1 && c ? fullName(c) : k + ' visits') + ', plan of ' + fmtMonth(r.rec.month); }
+  if (r && r.k === 'events' && r.rec.type) { const c = r.rec.childId && attChild(String(r.rec.childId)); return (r.rec.type === 'Week mark' ? 'mark of the weekly plan' : r.rec.type) + (c ? ', ' + fullName(c) : ''); } if (n('done')) return 'action done'; return 'the last change';
+}
+function undoMac() { return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''); }
+function undoKeys() { return undoMac() ? { undo: 'Cmd+Z', redo: 'Cmd+Shift+Z' } : { undo: 'Ctrl+Z', redo: 'Ctrl+Y' }; }
+function undoSay(text, kind) { document.querySelectorAll('#toasts [data-undo]').forEach(x => x.remove()); toast(text, kind); const L = document.querySelectorAll('#toasts .toast'), t = L[L.length - 1]; if (t) t.dataset.undo = '1'; }
+
+/* the page is drawn again in the same place: the scroll, the wide tables, the box of the month or the search under the keyboard */
+function undoDraw(s) {
+  const y = window.scrollY, tw = [...document.querySelectorAll('.tw')].map(x => x.scrollLeft), el = document.activeElement, td = el && el.closest && el.closest('#attTable td.mc'), at = td ? [td.dataset.d, td.dataset.id] : null, id = el && el.id;
+  UI.lastMark = null; UI.lLast = null; _LASTSUB = { sig: '', at: 0 };
+  if (UI.rfDone) { const have = new Set(S.moves.concat(S.events).map(x => x.id)); UI.rfDone = UI.rfDone.filter(x => x.moves.concat(x.events).every(i => have.has(i))); }
+  const r = route(), h = r.path === 'child' && r.id && !child(r.id); if (h) { UNDO.saved = new WeakSet(); go('#/children'); if (route().path === 'child') render(); return; }
+  render(); window.scrollTo(0, y); [...document.querySelectorAll('.tw')].forEach((x, i) => { if (tw[i]) x.scrollLeft = tw[i]; });
+  if (at) monthCellFocus(at[0], at[1]); else if (id && (!document.activeElement || document.activeElement === document.body)) { const n = document.getElementById(id); if (n && n.focus) n.focus({ preventScroll: true }); }
+}
+function undoGo(dir) {
+  undoReady();
+  const from = dir ? UNDO.next : UNDO.past, s = from[from.length - 1]; if (!s) return undoSay(dir ? 'Nothing to put back' : 'Nothing to undo');
+  if (clockBad()) return undoSay('Set the date of this computer first', 'no');
+  const mk = !s.wall && undoLock(s); if (mk) return repStop(mk);
+  const why = undoWhy(s, dir); if (why) { if (why !== 'wall') { from.pop(); undoDropped([s]); undoHoldSync(); } return undoSay(UN_NO[why], 'no'); }
+  const word = undoWord(s);
+  UNDO.on = true; try { undoApply(s, dir); from.pop(); (dir ? UNDO.past : UNDO.next).push(s); save(); } finally { UNDO.on = false; }
+  undoHoldSync(); if (filesOut().length) filesFlush();
+  undoDraw(s); undoSay((dir ? 'Put back: ' : 'Undone: ') + word + '. ' + (dir ? undoKeys().undo + ' undoes it' : undoKeys().redo + ' puts it back'), 'ok');
+}
+
+/* ---------- a form not saved yet: ticks and choices ----------
+   A list of names is drawn again at each tick, so a tick is known by what it is (name, value, person), never by its element. */
+function undoText(el) { return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|file|range|color|hidden|image)$/.test(el.type)) || el.isContentEditable); }
+function undoPicks(f) { /* the radios drawn over a list (dsChoice) follow their list */
+  const M = new Map(), n = {}; for (const el of f.querySelectorAll('input[type=checkbox], input[type=radio]:not([form]), select')) { const s = el.tagName === 'SELECT', d = el.dataset, k = [s ? 's' : el.type, el.name, s ? '' : el.value, d.pick, d.pkid, d.pf, d.k, el.id].join('|'); n[k] = (n[k] || 0) + 1; M.set(k + '#' + n[k], { el, v: s ? el.value : el.checked }); }
+  return M;
+}
+function undoFormSee(e) { if (UNDO.fon || !e.target || !e.target.closest) return; const f = e.target.closest('form[data-form]'); if (!f) return; if (!UNDO.fs || UNDO.fs.f !== f) UNDO.fs = { f, at: null, past: [], next: [] }; if (UNDO.fs.wait) return; UNDO.fs.at = undoPicks(f); }
+function undoFormPick() { const F = UNDO.fs; if (!F) return; F.wait = 0; if (UNDO.fon) return; if (!F.f.isConnected) { UNDO.fs = null; return; } const was = F.at, d = []; F.at = undoPicks(F.f); if (!was) return; for (const [k, x] of F.at) if (was.has(k) && was.get(k).v !== x.v) d.push([k, was.get(k).v, x.v]); if (d.length) { F.past.push(d); F.next = []; } }
+function undoFormGo(dir) {
+  const F = UNDO.fs; if (!F || !F.f.isConnected) return false; const from = dir ? F.next : F.past; let M = undoPicks(F.f), d = null; while (from.length && !d) { const x = from.pop(); if (x.some(y => M.has(y[0]))) d = x; } if (!d) return false;
+  UNDO.fon = true; let see = ''; try { const picks = {};
+    for (const [k, a, b] of d) { const x = (M = undoPicks(F.f)).get(k), v = dir ? b : a; if (!x || x.v === v) continue; const el = x.el; see = see && el.type === 'radio' && !v ? see : k;
+      if (el.dataset.pkid != null && PICK_ON[el.dataset.pick]) { (picks[el.dataset.pick] = picks[el.dataset.pick] || []).push([String(el.dataset.pkid), v]); continue; } /* many names at once: the list is drawn again once */
+      if (el.tagName === 'SELECT') el.value = v; else { el.checked = v; if (el.type === 'radio' && !v) continue; }
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+    for (const [key, L] of Object.entries(picks)) { const s = PICK_ON[key].sel(); for (const [id, v] of L) if (v) s.add(id); else s.delete(id); pickDraw(key); }
+  } finally { UNDO.fon = false; }
+  (dir ? F.past : F.next).push(d); if (F.f.isConnected) { F.at = undoPicks(F.f); const x = F.at.get(see), el = x && (x.el.offsetParent ? x.el : x.el.closest('label') && x.el.closest('label').nextElementSibling && x.el.closest('label').nextElementSibling.querySelector('input:checked')); if (el && el.focus) el.focus(); } return true;
+}
+function undoFormOpen() { const L = [...document.querySelectorAll('form[data-form][data-dirty]')].filter(f => !UNDO.saved.has(f)); if (L.length) return true; return !!document.querySelector('form.wkform') && !!lsGet(WP_DRAFT); }
+
+/* ---------- the keyboard ---------- */
+(function () {
+  const tap = e => { if (Math.abs(e.timeStamp - UNDO.gAt) > 40) UNDO.g++; UNDO.gAt = e.timeStamp; UNDO.form = e.type === 'submit' ? e.target : null; };
+  for (const t of ['click', 'submit', 'keydown', 'change']) window.addEventListener(t, tap, true);
+  for (const t of ['pointerdown', 'focusin', 'keydown']) window.addEventListener(t, undoFormSee, true);
+  const later = e => { const F = UNDO.fs, el = e.target; if (!F || UNDO.fon || !el || !el.closest || el.closest('form[data-form]') !== F.f || (e.type === 'click' && !el.closest('button'))) return; if (!F.wait) { F.wait = 1; setTimeout(undoFormPick, 0); } };
+  window.addEventListener('change', later, true); window.addEventListener('click', later, true);
+  let native = 0;
+  window.addEventListener('input', e => { const el = e.target; if (/^history/.test(e.inputType || '')) { native = Date.now(); return; } if (undoText(el) && e.isTrusted) UNDO.typed = el; const f = el && el.closest && el.closest('form[data-form]'); if (f) UNDO.saved.delete(f); }, true);
+  window.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.repeat || !undoOn()) return; const k = String(e.key).toLowerCase(), dir = k === 'z' ? (e.shiftKey ? 1 : 0) : k === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey ? 1 : -1;
+    if (dir < 0 || document.getElementById('dlg') || document.getElementById('fbbox')) return;
+    const el = document.activeElement; const none = () => undoSay('This form is not saved yet. ' + undoKeys()[dir ? 'redo' : 'undo'] + ' acts on what is written in it'), later = f => { const t = Date.now(); setTimeout(() => { if (native < t) f(); }, 80); };
+    /* the browser undoes the words; when it has none left the ticks of the form are next, and out of a form what was saved, at the next tap of the keys */
+    if (undoText(el) && UNDO.typed === el) return later(() => { if (UNDO.typed !== el) return; UNDO.typed = null; if (undoFormOpen() && !undoFormGo(dir)) none(); });
+    if (undoFormOpen()) { if (undoFormGo(dir)) return e.preventDefault(); return later(none); }
+    e.preventDefault(); undoGo(dir);
+  }, true);
+})();
 
 /* ====================================================================
    The app as a web address that installs on the phone and opens
