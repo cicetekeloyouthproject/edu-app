@@ -2850,7 +2850,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 1.97';
+const VERSION = 'beta 1.98';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3697,12 +3697,15 @@ const NAV = [['home', 'Home'], ['results', 'School results'], ['pending', 'To do
 /* beta 1.69 (the owner, 17/12: "tailor the app to the type of account; the monitoring parts more hidden for another kind of account"): Monitoring stays in the bar of who records
    or validates the visits (the Education office and who sees the overview, the Family and School Sections, the Luigi team); the others find it in More */
 function visitsMain(u) { u = u || USER; return !!u && !GUEST && (seesOverview(u) || ['Family', 'School', 'Luigi'].some(k => staffAreas(u).includes(k))); }
+/* beta 1.98 (comments of 30/12): for the School Section the page is School visits, right after School results in the bar; it shows the school visits only */
+function visitsWord(u) { return resMain(u) ? 'School visits' : 'Monitoring'; }
+function schNav() { const v = NAV.find(n => n[0] === 'visits'), L = NAV.filter(n => n !== v); L.splice(L.findIndex(n => n[0] === 'results') + 1, 0, ['visits', visitsWord()]); return L; }
 function navShow(k, sup) { const a = USER ? staffAreas(USER) : []; if (counselMain() && (k === 'attendance' || k === 'visits')) return false; if (k === 'cplan') return counselMain(); /* beta 1.78 */
   /* beta 1.79: an educator of a centre who is no supervisor writes no report of the centre: Reports is in More */ if (k === 'reports' && roleKind() === 'centre' && !a.includes('Sports')) return false; if (k === 'results') return resMain(); /* beta 1.96: in the bar of the School Section, in More for the others */ return k === 'pending' ? sup : k === 'tasks' ? !sup : k === 'counseling' ? a.includes('Counseling') : k === 'activities' ? a.includes('Sports') : k === 'visits' ? visitsMain() : true; }
 function shell(active, body) {
   const pc = todoCount();
   const sup = seesOverview();
-  const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? regNav() : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
+  const spm = sportsMain(), spc = sportsCentre(), rk = roleKind() === 'reg' && regMine(), navL = rk ? regNav() : spm ? NAV.filter(n => n[0] !== 'activities').map(n => n[0] === 'children' ? ['players', 'Players'] : n[0] === 'visits' ? ['spgroups', 'Groups'] /* beta 1.59: Groups in the place of Monitoring, which stays in More */ : n) : spc ? NAV.reduce((L, n) => L.concat([n], n[0] === 'visits' ? [['spgroups', 'Groups']] : []), []) /* a person of Sports and of a centre keeps Monitoring and has Groups beside it (the owner, 15/12) */ : resMain() ? schNav() : NAV, href = k => rk ? regHref(k) : spm && k === 'attendance' ? 'activities' : k === 'spgroups' ? 'sport/groups' : k;
   if (active === 'sport') active = (spm || spc) && /^#\/sport\/groups/.test(location.hash) ? 'spgroups' : 'players'; /* the groups and the follow up of a sport belong to Players */
   if (active === 'activities' && (spm || !navShow('activities', sup))) active = 'attendance';
   const nav = navL.filter(n => navShow(n[0], sup)).map(([k, l]) => `<a href="#/${href(k)}" class="${active === k || (k === 'more' && ((MORE_PAGES.includes(active) && !(active === 'results' && navShow('results', sup))) || (active === 'visits' && (spm || !visitsMain()))) && !(spm && active === 'players')) ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${l}${k === (sup ? 'pending' : 'home') && pc ? ` <span class="chip c-red">${pc}</span>` : ''}</a>`).join('');
@@ -3839,7 +3842,7 @@ function vHome(r) {
     <p class="sub" style="margin:10px 0 0"></p>
   </section>
   <section><p class="sec">Plans and progress in ${esc(fmtMonth(m))}</p>
-  ${(() => { const rows = [['Family Section', 'Home visits', done, tv], ['School Section', 'School visits', sv.length, ts]], pc = x => x[3] ? Math.round(100 * x[2] / x[3]) : 0, note = '<p class="sub" style="margin:8px 0 0">Each section sets its target of the month in Monitoring.</p>';
+  ${(() => { const rows = [['Family Section', 'Home visits', done, tv], ['School Section', 'School visits', sv.length, ts]], pc = x => x[3] ? Math.round(100 * x[2] / x[3]) : 0, note = `<p class="sub" style="margin:8px 0 0">${resMain() ? 'The School Section sets' : 'Each section sets'} its target of the month in ${visitsWord()}.</p>`;
     return `<div class="cyp-progress cyp-c-blue homeprog ds-pc"><div class="cyp-progress__row cyp-progress__row--head"><span>Section</span><span></span><span>%</span><span>Done</span><span>Target</span></div>
     ${rows.map(x => `<div class="cyp-progress__row cyp-c-blue"><span class="cyp-progress__label">${secDisc(x[0])}<span><b>${x[0]}</b><small>${x[1]}</small></span></span>${x[3] ? `<span class="cyp-bar"><i style="width:${Math.min(100, pc(x))}%"></i></span>` : '<span></span>'}<span>${x[3] ? pc(x) + '%' : ''}</span><span>${x[2]}</span><span>${x[3] || 'Not set'}</span></div>`).join('')}${note}</div>
     <div class="cyp-card ds-ph">${rows.map(x => rows.every(y => y[3]) ? `<div class="cyp-prow cyp-c-blue"><div class="cyp-prow__head">${secDisc(x[0])}<span class="cyp-prow__name">${x[0]}</span><span class="cyp-prow__pct">${pc(x)}%</span></div><span class="cyp-bar"><i style="width:${Math.min(100, pc(x))}%"></i></span><div class="cyp-prow__figs"><span>${x[2]} ${x[1].toLowerCase()}</span><span>of ${x[3]}</span></div></div>` : `<div class="cyp-prow cyp-prow--count cyp-c-blue"><div class="cyp-prow__head">${secDisc(x[0])}<span class="cyp-prow__name">${x[0]}</span><span class="cyp-prow__pct">${x[2]}</span></div><div class="cyp-prow__figs"><span>${x[1].toLowerCase()}, no target set</span></div></div>`).join('')}${note}</div>`; })()}
@@ -4302,12 +4305,14 @@ const VISIT_COLS = [{ key: 'date', label: 'Date' }, { label: 'Visit made by (sec
 function vVisits(r) {
   if (r.id === 'new') return vVisitForm(r);
   const q = r.q, m = q.get('m') || thisMonth(), { team, centre } = visitSel(q);
-  const tab = ['need', 'plan', 'actions', 'check'].includes(q.get('vtab')) ? q.get('vtab') : 'done';
+  const sch = resMain() /* beta 1.98: the School Section opens on the plan of the month, the first of the tabs */, tab0 = sch ? 'plan' : 'done', tab = ['done', 'need', 'plan', 'actions', 'check'].includes(q.get('vtab')) ? q.get('vtab') : tab0;
   const N = visitNeed(team, centre), acts = visitActions(team, centre);
   const tabs = [['done', 'Visits done', ''], ['need', 'Who needs a visit', N.count], ['plan', 'Plan of the month', planFor(tab === 'plan' ? m : planMonth(), team, centre).length], ['actions', 'Actions still open', acts.length], ['check', USER.admin ? 'To validate' : 'Sent back', visitsToCheck(team, centre).filter(v => visitState(v) === (USER.admin ? 'wait' : 'back')).length]]; /* beta 1.29: the section counts what was sent back to it, so the tab says so */
   const abaOn = team === 'Family' && (tab === 'need' || tab === 'done'), abaHtml = abaOn ? abaSeg(q, 'vg') : '', Na = abaOn && q.get('vg') === 'ABA' ? Object.assign({}, N, { due: N.due.filter(x => isAba(x.c)), never: N.never.filter(x => isAba(x.c)), followEnd: N.followEnd.filter(isAba) }) : N; /* the list of the Family Section never holds the card of Luigi (visitNeed) */ if (Na !== N) { Na.count = Na.due.length + Na.never.length; tabs[1][2] = Na.count; } /* the Luigi steps are not ABA: with ABA chosen their card is left out and the tab counts the ABA files */
+  if (sch) tabs.unshift(tabs.splice(tabs.findIndex(t => t[0] === 'plan'), 1)[0]);
+  const tabBar = `<div class="vtabs" id="vtabs" role="tablist">${tabs.map(([k, l, n]) => `<a href="#" role="tab" data-q="vtab=${k === tab0 ? '' : k}&all=&lall=" class="${tab === k ? 'on' : ''}">${l}${n !== '' ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</div>`;
   let body;
-  if (tab === 'check') body = q.get('vt') === 'all' ? checkHtml('all', 'all') : checkHtml(team, centre); /* beta 1.21 (comment of 2/12): the line and the tile of the To do open the visits to validate of every section */
+  if (tab === 'check') body = q.get('vt') === 'all' && !sch ? checkHtml('all', 'all') : checkHtml(team, centre); /* beta 1.21 (comment of 2/12): the line and the tile of the To do open the visits to validate of every section */
   else if (tab === 'need') body = abaHtml + referTeamBox(team, centre) + needHtml(r, team, centre, Na);
   else if (tab === 'plan') body = monthBar(m) + planReminder() + referTeamBox(team, centre) + planDays(m, team, centre) + planCard(m, team, centre); /* beta 1.73: the days of the plan */
   else if (tab === 'actions') body = actionsHtml(acts);
@@ -4326,8 +4331,7 @@ function vVisits(r) {
   <div class="card filters fold${UI.fopen ? ' open' : ''}" style="grid-template-columns:repeat(4,minmax(0,1fr))">${filtBtn()}
     ${sel('vper', opt([{ v: 'year', l: 'Whole year ' + yy }, { v: 'all', l: 'All years' }], per, 'The month chosen above'), 'Period')}
     ${txt('vq', 'Person', 'Name or ID')}
-    ${vMulti(q, 'p', 'Purpose', VISIT_PURPOSES)}
-    ${vMulti(q, 'vw', 'Where', VISIT_WHERE)}
+    ${sch && base.every(v => v.purpose === 'School visit') ? '' : vMulti(q, 'p', 'Purpose', VISIT_PURPOSES) + vMulti(q, 'vw', 'Where', VISIT_WHERE)}
     ${sel('ok', opt([{ v: 'Yes', l: 'Somebody found' }, { v: 'No', l: 'Nobody found' }], q.get('ok'), 'All visits'), 'Found')}
     ${sel('by', opt(S.staff.map(s => ({ v: s.id, l: s.name })), q.get('by'), 'Anyone'), 'Visited by')}
     ${sel('vg', opt([{ v: 'ABA', l: 'ABA people only' }, { v: 'ZAS', l: 'ZAS people only' }], q.get('vg'), 'All people'), 'People')}
@@ -4339,21 +4343,22 @@ function vVisits(r) {
   }
   /* a phone (beta 1.16): the title with the button to record, the month, the tabs, the list. The referrals and the target of the month come after the list */
   const ph = isPhone();
-  if (ph) return `<div class="top attop"><div><h1>Monitoring</h1></div>${team === 'School' ? '<a class="btn pri sm" href="#/schoolvisit">Record a school visit</a>' : `<a class="btn pri sm" href="#/visit/new?t=${team}">Record a visit</a>`}</div>
+  if (ph) return `<div class="top attop"><div><h1>${visitsWord()}</h1></div>${team === 'School' ? '<a class="btn pri sm" href="#/schoolvisit">Record a school visit</a>' : `<a class="btn pri sm" href="#/visit/new?t=${team}">Record a visit</a>`}</div>
   ${vdraftCard()}
   ${visitPick(team, centre)}
-  ${tab === 'done' ? monthPicker(m) : ''}
+  ${tab === 'done' && !sch ? monthPicker(m) : ''}
   ${team === 'School' ? schoolSpot() : ''}
-  <div class="vtabs" id="vtabs" role="tablist">${tabs.map(([k, l, n]) => `<a href="#" role="tab" data-q="vtab=${k === 'done' ? '' : k}&all=&lall=" class="${tab === k ? 'on' : ''}">${l}${n !== '' ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</div>
+  ${tabBar}
+  ${tab === 'done' && sch ? monthPicker(m) : ''}
   ${body}
   <div class="cafter"><a class="btn" href="#/referrals${TEAM_KEYS.includes(team) ? '?to=' + team : ''}">Referrals${referOpen(TEAM_KEYS.includes(team) ? team : '').length ? ' · ' + referOpen(TEAM_KEYS.includes(team) ? team : '').length : ''}</a></div>
   ${pf('target', 'Target of ' + fmtMonth(m), tgCard(team, m))}`;
-  return `<div class="top"><div><h1>Monitoring</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap">${tab === 'done' ? monthPicker(m) : ''}<a class="btn" href="#/referrals${TEAM_KEYS.includes(team) ? '?to=' + team : ''}">Referrals${referOpen(TEAM_KEYS.includes(team) ? team : '').length ? ' · ' + referOpen(TEAM_KEYS.includes(team) ? team : '').length : ''}</a>${team === 'School' ? '<a class="btn pri" href="#/schoolvisit">Record a school visit</a>' : `<a class="btn pri" href="#/visit/new?t=${team}">Record a visit</a>`}</div></div>
+  return `<div class="top"><div><h1>${visitsWord()}</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap">${tab === 'done' ? monthPicker(m) : ''}<a class="btn" href="#/referrals${TEAM_KEYS.includes(team) ? '?to=' + team : ''}">Referrals${referOpen(TEAM_KEYS.includes(team) ? team : '').length ? ' · ' + referOpen(TEAM_KEYS.includes(team) ? team : '').length : ''}</a>${team === 'School' ? '<a class="btn pri" href="#/schoolvisit">Record a school visit</a>' : `<a class="btn pri" href="#/visit/new?t=${team}">Record a visit</a>`}</div></div>
   ${vdraftCard()}
-  ${visitChooser(q, m)}
+  ${sch ? `<div class="grid g2 vsch">${visitChooser(q, m)}${tgCard(team, m)}</div>` : visitChooser(q, m)}
   ${team === 'School' ? schoolSpot() : ''}
-  ${tgCard(team, m)}
-  <div class="vtabs" id="vtabs" role="tablist">${tabs.map(([k, l, n]) => `<a href="#" role="tab" data-q="vtab=${k === 'done' ? '' : k}&all=&lall=" class="${tab === k ? 'on' : ''}">${l}${n !== '' ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</div>
+  ${sch ? '' : tgCard(team, m)}
+  ${tabBar}
   ${body}`;
 }
 
@@ -4853,7 +4858,7 @@ const FORMS = {
     { const ph = fileKeep('visit', v.childId, 'Visit photo'); if (ph) v.photo = ph.id; else if (old && old.photo) v.photo = old.photo; }
     if (old) { const back = visitState(old) === 'back', t = Date.now(); S.events.push({ id: uid('e'), childId: String(old.childId), type: 'Visit corrected', ref: old.id, date: today(), ts: t, by: USER.id }); if (back) S.events.push({ id: uid('e'), childId: v.childId, type: 'Visit sent again', ref: v.root, date: today(), ts: t + 1, note: 'Report changed', by: USER.id }); }
     S.visits.push(v); dropCancelled(); if (o.vdraft) vdraftDrop(o.vdraft); if (o.referTo) referAdd(v.childId, v.team, o.referTo, o.referWhy, o.referNote, v.date, v.id);
-    save(); toast(old ? 'Changes saved' : o.referTo ? 'Visit saved. Referred to ' + referLabel(o.referTo) : 'Visit saved', 'ok'); go(old ? '#/visitrep/' + v.id : o.back === 'pu' && v.purpose === 'School visit' ? '#/pupil/' + v.childId : o.back === 'sv' && v.purpose === 'School visit' && visitSchool(v) ? '#/schoolvisit?sn=' + encodeURIComponent(visitSchool(v)) + '&d=' + v.date : '#/visits?vt=' + v.team + '&m=' + v.date.slice(0, 7));
+    save(); toast(old ? 'Changes saved' : o.referTo ? 'Visit saved. Referred to ' + referLabel(o.referTo) : 'Visit saved', 'ok'); go(old ? '#/visitrep/' + v.id : o.back === 'pu' && v.purpose === 'School visit' ? '#/pupil/' + v.childId : o.back === 'sv' && v.purpose === 'School visit' && visitSchool(v) ? '#/schoolvisit?sn=' + encodeURIComponent(visitSchool(v)) + '&d=' + v.date : '#/visits?vt=' + v.team + '&vtab=done&m=' + v.date.slice(0, 7));
   },
   edu(o) {
     const c = child(o.id); if (!c) return; if (!kidMine(c)) return toast(RO_WORDS, 'no');
@@ -5860,7 +5865,7 @@ const CENTRE_INK = { Luigi: SECTIONS.Luigi.ink, Minsundu: SECTIONS.UCC.ink, Nkwa
 function centreChip(c) { const k = centreOf(c); return k ? `<span class="cchip" style="background:${CENTRE_INK[k]}">${esc(k)}</span>` : ''; }
 /* the two choices on the Visits page: section doing the visits, centre of the child */
 function visitSel(q) {
-  const mt = myTeam(), t = q.get('vt') || (mt === 'Family' || mt === 'School' ? mt : mt ? 'Others' : 'Family');
+  const mt = myTeam(), t = resMain() ? 'School' /* beta 1.98: the School Section sees the school visits only */ : q.get('vt') || (mt === 'Family' || mt === 'School' ? mt : mt ? 'Others' : 'Family');
   const c = q.get('vc') || (t === 'Luigi' || (t === 'Others' && mt === 'Luigi') ? 'Luigi' : (!mt && myCentre()) || 'all');
   const team = TEAM_KEYS.includes(t) || t === 'Others' ? t : mt === 'Family' || mt === 'School' ? mt : 'Family'; /* "all sections" is no longer a choice: an old link with vt=all opens the section of the person */
   return { team, centre: CENTRES.includes(c) && !(noLuigi(team) && c === 'Luigi') ? c : 'all' };
@@ -5915,17 +5920,19 @@ function luigiStepsCard(r) {
 
 /* Monitoring on a phone (beta 1.22, comment of 2/12): the section and the centre are the first thing on the page, in two lists */
 function visitPick(team, centre) { const cs = [{ v: 'all', l: 'All centres' }].concat(['Luigi', 'Minsundu', 'Nkwazi'].filter(k => !(noLuigi(team) && k === 'Luigi')).map(k => ({ v: k, l: CENTRE_LABEL[k] })));
-  return `<div class="repsel repsel--eq"><label class="repsec">Section<select class="in" data-filter="vt">${opt([{ v: 'Family', l: 'Family Section' }, { v: 'School', l: 'School Section' }, { v: 'Others', l: 'Others' }], TEAM_KEYS.includes(team) ? team : 'Others')}</select></label><label>People of<select class="in" data-filter="vc">${opt(cs, centre)}</select></label></div>`; }
+  return `<div class="repsel repsel--eq">${resMain() ? '' : `<label class="repsec">Section<select class="in" data-filter="vt">${opt([{ v: 'Family', l: 'Family Section' }, { v: 'School', l: 'School Section' }, { v: 'Others', l: 'Others' }], TEAM_KEYS.includes(team) ? team : 'Others')}</select></label>`}<label>${resMain() ? 'Pupils of' : 'People of'}<select class="in" data-filter="vc">${opt(cs, centre)}</select></label></div>`; }
 /* ---------- the plan on the Visits page ---------- */
 function visitChooser(q, m) {
   const { team, centre } = visitSel(q);
   const nPlan = k => planFor(m, team, k).length;
   const tBtn = (k, l) => `<a href="#" data-q="vt=${k}&vc=" class="tbtn keyh${team === k ? ' on' : ''}"${team === k ? ' aria-current="true"' : ''}>${secDisc(k)}${esc(l)}</a>`;
   const cBtn = (k, l, col) => `<a href="#" data-q="vc=${k}" class="cbtn${centre === k ? ' on' : ''}" style="--c:${col}"><b>${esc(l)}</b><span>${nPlan(k)} in the plan</span></a>`;
+  const cs = `<div class="cbtns" role="group" aria-label="Centre of the ${resMain() ? 'pupils' : 'person'}">${cBtn('all', 'All centres', '#73726E')}${['Luigi', 'Minsundu', 'Nkwazi'].filter(k => !(noLuigi(team) && k === 'Luigi')).map(k => cBtn(k, CENTRE_LABEL[k], CENTRE_COLOR[k])).join('')}</div>`;
+  if (resMain()) return `<section class="card vchoose" id="vchoose"><h2>Centre of the pupils</h2>${cs}</section>`; /* beta 1.98: no section to choose */
   return `<details class="card vchoose" id="vchoose"${isPhone() ? '' : ' open'}>
     <summary><span class="vnow">Showing: <b>${esc(team === 'all' ? 'all sections' : team === 'Others' ? 'Others' : teamLabel(team))}</b> · <b>${esc(centre === 'all' ? 'people of all centres' : 'people of ' + CENTRE_LABEL[centre])}</b></span><span class="btn sm vchg">Change</span></summary>
     <div><p class="vq">1 · Section that visits</p><div class="tbtns" role="group" aria-label="Who does the visits">${tBtn('Family', 'Family Section')}${tBtn('School', 'School Section')}<a href="#" data-q="vt=Others&vc=" class="tbtn${team !== 'Family' && team !== 'School' ? ' on' : ''}">Others</a></div></div>
-    <div><p class="vq">2 · Centre of the people</p><div class="cbtns" role="group" aria-label="Centre of the person">${cBtn('all', 'All centres', '#73726E')}${['Luigi', 'Minsundu', 'Nkwazi'].filter(k => !(noLuigi(team) && k === 'Luigi')).map(k => cBtn(k, CENTRE_LABEL[k], CENTRE_COLOR[k])).join('')}</div></div>
+    <div><p class="vq">2 · Centre of the people</p>${cs}</div>
   </details>`;
 }
 /* ---------- planner: the children as faces, longest without a visit first; a tap puts in or takes out of the plan ---------- */
@@ -6052,6 +6059,7 @@ function centreGuide(full) {
     { k: 'Sports', title: 'Sports', sub: 'Trainings, matches and players', color: '#73726E', links: [['Attendance', '#/activities'], ['Players', '#/players'], ['Weekly plan', '#/week/Sports'], ['Case studies', '#/reports?s=Sports&sv=cases']] },
     { k: 'All', title: 'Family, School, Counselling', sub: 'Sections working in all centres', color: '#73726E', links: [[mainFlag(USER) === 'Counseling' ? 'Record a counselling session' : 'Record a home or school visit', mainFlag(USER) === 'Counseling' ? '#/counseling' : '#/visit/new'], ['Monitoring', '#/visits?vtab=need'], ['Plan of visits · ' + fmtMonth(lm), '#/visits?vtab=plan&m=' + lm], ['Pupils by school', '#/school'], ['Referrals', '#/referrals'], ['Counselling', '#/counseling'], ['Reports', '#/reports?s=' + (['Family', 'School', 'Counseling'].includes(mainFlag(USER)) ? mainFlag(USER) : 'Family')]] }
   ];
+  if (resMain()) G.forEach(g => { g.links = g.links.filter(x => !(g.k === 'Luigi' && x[0] === 'Monitoring')).map(x => x[0] === 'Monitoring' ? [visitsWord(), g.k === 'All' ? '#/visits?vtab=need' : '#/visits?vtab=done&vc=' + g.k] : x); }); /* beta 1.98 */
   if (!full && !myBoxes().includes('Sports')) G.splice(G.findIndex(g => g.k === 'Sports'), 1); /* the box of Sports is for the people of Sports and on the Help page */
   /* Home shows only what is done every day. What is in the menu at the bottom (Children, Monitoring) or in More (Reports, Referrals) is not repeated there. The Help page keeps the whole list. */
   const adm = seesOverview(), fsc = [];
@@ -6716,7 +6724,7 @@ function overviewData() {
     if (P.issueCount.school) lines.push(L(P.issueCount.school, 'people under 18 without school information', '#/children?issue=school', 'orange'));
     lines.push(...planLines('School'));
     const t = targetOf(m, 'schoolVisits'), done = S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit').length;
-    { const kidsSeen = uniq(S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit').map(v => String(v.childId))).length, trips = schoolTrips(a, b).length; lines.push(L(kidsSeen + (t ? ' / ' + t : ''), `${kidsSeen === 1 && !t ? 'pupil' : 'pupils'} monitored at school in ${fmtMonth(m)}${t ? ' (target)' : ''} · ${trips} school ${trips === 1 ? 'visit' : 'visits'}`, '#/visits?vt=School', 'info')); }
+    { const kidsSeen = uniq(S.visits.filter(v => inRange(v.date, a, b) && v.purpose === 'School visit').map(v => String(v.childId))).length, trips = schoolTrips(a, b).length; lines.push(L(kidsSeen + (t ? ' / ' + t : ''), `${kidsSeen === 1 && !t ? 'pupil' : 'pupils'} monitored at school in ${fmtMonth(m)}${t ? ' (target)' : ''} · ${trips} school ${trips === 1 ? 'visit' : 'visits'}`, '#/visits?vt=School&vtab=done', 'info')); }
     { const tn = termNow(), sl = schoolsLeft(tn); if (sl.all) lines.unshift(L(sl.left, 'of ' + sl.all + (tn.hol ? ' schools not visited in ' + termLabel(tn) + ' (school holidays now)' : ' schools not visited yet in ' + termLabel(tn)), '#/school?ty=out&show=nosch', sl.left && !tn.hol ? 'orange' : 'info')); }
     { const tl = tgTodo('School', m); if (tl) lines.unshift(tl); }
     lvLine(lines); repDueLine(lines, ['School']); referLine(lines, 'School'); backLine(lines, 'School'); cards.push({ k: 'School', title: 'School Section', color: '#73726E', lines }); }
@@ -6834,11 +6842,11 @@ const REG_NAV = [['home', 'Home'], ['attendance', 'Register'], ['regstu', 'Stude
 function regNav() { return skTeacher() ? REG_NAV.filter(n => n[0] !== 'regrep') : REG_NAV; }
 function regHref(k) { const R = regMine(), b = R === 'Skills' ? 'skills' : 'class'; return k === 'attendance' ? 'attendance?c=' + R : k === 'regstu' ? b + '/students' : k === 'regrep' ? b + '/report' : k; }
 function regActive(r, dflt) { if (roleKind() !== 'reg') return dflt; const p = location.hash; return /\/students/.test(p) ? 'regstu' : /\/report/.test(p) ? 'regrep' : dflt; }
-const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['results', 'school', 'children'] /* beta 1.96: School results is the first page of the School Section, Monitoring is in More */, Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
+const MNAV_SET = { Admin: ['pending', 'children', 'attendance'], /* beta 1.21 (comment of 2/12): the reports are work of the computer, the registers of the phone */ Mgmt: ['pending', 'tasks', 'reports'], Family: ['visits', 'children', 'tasks'], School: ['results', 'visits', 'children'] /* beta 1.96: School results is the first page of the School Section; beta 1.98: School visits is beside it, Pupils by school is on top of that page and in More */, Counseling: ['counseling', 'children', 'reports'], Sports: ['attendance', 'players', 'reports'], SportsC: ['attendance', 'activities', 'players'], Reg: ['attendance', 'regstu', 'tasks'], /* beta 1.79: Students in place of People */ /* beta 1.65: the teacher of a register that takes students of every centre */ Luigi: ['attendance', 'visits', 'children'], /* beta 1.69: the educators of Minsundu and Nkwazi have Tasks in place of Monitoring, which is in More */ '': ['attendance', 'children', 'tasks'] };
 const MNAV_LAB = { home: 'Home', attendance: 'Attendance', visits: 'Monitoring', children: 'People', counseling: 'Counselling', reports: 'Reports', pending: 'To do', school: 'Schools', results: 'Results', activities: 'Sports', tasks: 'Tasks', players: 'Players', regstu: 'Students', regrep: 'Report' };
 function mnavItems(u) { u = u || USER; const k = u && (u.admin || isSite(u)) ? 'Admin' : u && isMgmt(u) ? 'Mgmt' : u && regOnly(u) ? 'Reg' : mainFlag(u) === 'Sports' && !sportsMain(u) ? 'SportsC' : mainFlag(u); return ['home'].concat(MNAV_SET[k] || MNAV_SET['']); }
 function mobileNav(active, pc) {
-  const main = mnavItems(), lab = main.includes('regstu') ? Object.assign({}, MNAV_LAB, { attendance: 'Register' }) : MNAV_LAB;
+  const main = mnavItems(), lab = main.includes('regstu') ? Object.assign({}, MNAV_LAB, { attendance: 'Register' }) : resMain() ? Object.assign({}, MNAV_LAB, { visits: 'Visits' }) : MNAV_LAB;
   const ic = { home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', attendance: 'M9 12l2 2 4-4M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z', visits: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11zm0-8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', children: 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.700 0-6 1.300-6 4v2h12v-2c0-2.700-3.300-4-6-4zm8 0c-.400 0-.800 0-1.200.100 1.300.900 2.200 2.200 2.200 3.900v2h5v-2c0-2.700-3.300-4-6-4z', more: 'M4 6h16M4 12h16M4 18h16',
     counseling: 'M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', reports: 'M5 20V11M12 20V4M19 20v-6M3 20h18', pending: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', school: 'M3 5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v13', activities: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', tasks: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11' };
   ic.results = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13l2 2 4-4'; ic.regstu = ic.children; ic.regrep = ic.reports;
@@ -11942,7 +11950,7 @@ const WP_FACTS = {
   Minsundu: x => [['Days with the UCC register', wpRegDays('Minsundu', 'UCC', x.a, x.b), x.days, '#/attendance?c=Minsundu&g=UCC'], ['Days with the Youth register', wpRegDays('Minsundu', 'Youth', x.a, x.b), x.days, '#/attendance?c=Minsundu&g=Youth'], ['Days with the non-residents register', wpRegDays('Minsundu', 'Non-resident', x.a, x.b), x.wd, '#/attendance?c=Minsundu&g=Non-resident']],
   Nkwazi: x => [['Days with the centre register', wpRegDays('Nkwazi', 'All', x.a, x.b), x.wd, '#/attendance?c=Nkwazi'], ['Days with the community school register', wpRegDays('School', 'All', x.a, x.b), x.wd, '#/attendance?c=School']],
   Family: x => [x.plan('Family'), ['Home visits recorded', x.vis('Family'), 0, '#/visits?vt=Family']],
-  School: x => [x.plan('School'), ['School visits recorded', S.visits.filter(v => inRange(v.date, x.a, x.b) && v.purpose === 'School visit' && visitCounts(v)).length, 0, '#/visits?vt=School']],
+  School: x => [x.plan('School'), ['School visits recorded', S.visits.filter(v => inRange(v.date, x.a, x.b) && v.purpose === 'School visit' && visitCounts(v)).length, 0, '#/visits?vt=School&vtab=done']],
   Counseling: x => [['Counselling sessions recorded', S.sessions.filter(e => inRange(e.date, x.a, x.b)).length, 0, '#/counseling']],
   Sports: x => [['Days with a sports or training register', Object.keys(S.attendance || {}).filter(day => inRange(day, x.a, x.b) && Object.keys(S.attendance[day] || {}).some(k => k.includes('@act:'))).length, 0, '#/activities']] };
 function wpFacts(k, mon) {
@@ -13004,11 +13012,13 @@ function askFind(text) { const words = String(text || '').toLowerCase().match(/[
   for (const pg of ASK) pg.q.forEach((x, i) => { const hay = (x[0] + ' ' + x[1].join(' ') + ' ' + pg.t).toLowerCase(), n = words.filter(w => hay.includes(w)).length + words.filter(w => x[0].toLowerCase().includes(w)).length; if (n) out.push({ pg, i, n }); });
   return out.sort((a, b) => b.n - a.n).slice(0, 6); }
 function askMiss() { return `<p class="askno">No answer here yet. Ask the Education office, or tap More and then Comment.</p>`; }
+/* beta 1.98: Monitoring is School visits for the School Section */
+function askT(pg) { return pg.k === 'visits' ? visitsWord() : pg.t; }
 function askList() {
   const hit = askFind(UI.askq), open = UI.aska || '';
   if (hit) return hit.length ? hit.map(h => askItem(h.pg, h.i, open === h.pg.k + ':' + h.i)).join('') : askMiss();
   const here = askPage(), pg = ASK.find(x => x.k === UI.askPg) || here, rest = ASK.filter(x => x !== pg);
-  return `<h3 class="askh">${pg === here ? 'On this page: ' : ''}${esc(pg.t)}</h3>${pg.q.map((x, i) => askItem(pg, i, open === pg.k + ':' + i)).join('')}<h3 class="askh">Other pages</h3><div class="askpg">${rest.map(x => `<button type="button" class="btn sm" data-ask="pg" data-id="${x.k}">${esc(x.t)}</button>`).join('')}</div>`;
+  return `<h3 class="askh">${pg === here ? 'On this page: ' : ''}${esc(askT(pg))}</h3>${pg.q.map((x, i) => askItem(pg, i, open === pg.k + ':' + i)).join('')}<h3 class="askh">Other pages</h3><div class="askpg">${rest.map(x => `<button type="button" class="btn sm" data-ask="pg" data-id="${x.k}">${esc(askT(x))}</button>`).join('')}</div>`;
 }
 /* ---------- the AI ---------- */
 function askAiOn() { return !IS_DEMO && syncOn() && gaOn() && !!gaSess(); }
@@ -13043,6 +13053,7 @@ const ASK_MORE = [
   'Reports: open Reports, choose the section and the month. Download in Word makes the file with figures and words. Export has the Excel. Names shows who is counted. A figure is a link: it says who is counted and where the records are written. A wrong figure is corrected in the records it comes from, not in the report. The report of a month is due on the 5th of the next month.',
   'How many people are in a centre or a phase today: open People, Filters choose the phase, the age, the sex and more, and the page says how many people are left. Clear filters shows everyone again.',
   'Every list of people opens on everyone. The first button of a row (Everyone, All groups, All schools, All classes) takes everybody, the other buttons filter. After Back from a file the search and the filters are off: the button Last search, under the filters, puts them back. A register keeps its group, class and day.',
+  'Monitoring: for the School Section the page is called School visits. It is in the menu after School results, it shows the school visits only and opens on the plan of the month. Visits done, Who needs a visit and Actions still open are beside it.',
   'School results: the School Section has it in the menu, everyone else finds it in More. Report cards has every pupil for one term, Exams and certificates has the results of one year. To write shows the pupils with nothing written yet. Everyone reads the results and opens the papers. The School Section and the Education office write them.',
   'Report cards, results slips of the Examinations Council of Zambia and class lists in Word or PDF: open School results, then Read Word or PDF, and choose one or more files. The app reads the names, the scores and the marks and proposes the pupil. It says what the file does not hold and what it could not read. Check the pupil and the marks, then Save the results. One file can also be chosen in Add a result: it fills the form. A photo or a scan has no words to read: add it with Add a result and type the numbers.',
   'A result saved for the wrong pupil: open it with Change, then Delete this result. The paper goes too. Then add it again for the right pupil.',
@@ -14810,7 +14821,7 @@ function repSrcLink(k, m, row, label, j, cl, was, t, cls, ni) { return `<a href=
 function repSrcPages(k, m) {
   const one = !m.includes('~'), a = m.split('~')[0], mon = one ? ' of ' + fmtMonth(a) : '', mq = one ? '&m=' + a : '';
   const reg = c => ['Register' + mon + ' · ' + (CENTRE_LABEL[c] || c), c === 'Luigi' ? '#/attendance?c=Luigi&lt=centre' + (one ? '&lm=' + a : '') : '#/attendance?c=' + c + '&av=month' + (one ? '&d=' + (a === thisMonth() ? today() : a + '-01') : '')], grp = ['Group activities' + mon, '#/groups' + (one ? '?m=' + a : '')];
-  const L = { Nkwazi: [reg('Nkwazi'), reg('School'), grp], UCC: [reg('Minsundu'), grp], Youth: [reg('Minsundu'), grp], Family: [['Visits of the Family Section' + mon, '#/visits?vt=Family' + mq], grp], School: [['Visits of the School Section' + mon, '#/visits?vt=School' + mq], ['Pupils by school', '#/school']], Luigi: [reg('Luigi'), grp], Counseling: [['Counselling sessions' + mon, '#/counseling' + (one ? '?m=' + a : '')]] }[k];
+  const L = { Nkwazi: [reg('Nkwazi'), reg('School'), grp], UCC: [reg('Minsundu'), grp], Youth: [reg('Minsundu'), grp], Family: [['Visits of the Family Section' + mon, '#/visits?vt=Family' + mq], grp], School: [['Visits of the School Section' + mon, '#/visits?vt=School&vtab=done' + mq], ['Pupils by school', '#/school']], Luigi: [reg('Luigi'), grp], Counseling: [['Counselling sessions' + mon, '#/counseling' + (one ? '?m=' + a : '')]] }[k];
   return (L || (/^Sport:/.test(k) ? [['Attendance of the trainings' + mon, '#/activities?a=' + encodeURIComponent(k.slice(6)) + '&v=month' + (one ? '&m=' + a : '')]] : [grp])).filter(x => !/[?&]c=(\w+)/.test(x[1]) || centreOpen(/[?&]c=(\w+)/.exec(x[1])[1]) || seesOverview());
 }
 /* the people counted in a cell: the names of the row, kept to the girls or the boys when the column says so and the count agrees */
