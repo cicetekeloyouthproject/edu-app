@@ -2932,7 +2932,7 @@ const WEB_BUILD = true;
 'use strict';
 /* Cicetekelo Youth Project records - alpha 0.1
    One file, works offline. Data is kept in this browser (IndexedDB) on this computer. */
-const VERSION = 'beta 2.1';
+const VERSION = 'beta 2.1.1';
 const BUILD_DATE = '2026-12-01'; /* the day this version was made: a device with an earlier date has a wrong clock */
 const SECTIONS = {
   Luigi:  { phase: 1, centre: 'Luigi',    label: 'Luigi',                     color: '#3A5EA8', ink: '#14213D' },
@@ -3144,6 +3144,17 @@ function ageText(c) {
 function centreOf(c) { return (SECTIONS[c.section] || {}).centre || ''; }
 function isCurrent(c) { return c.status === 'Active' || c.status === 'Semi-active'; }
 function movesOf(id) { return S.moves.filter(m => String(m.childId) === String(id)).sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
+/* beta 2.1.1 (31/12): a file closed and opened again on the same day never left. The two lines stay in the history of the file and no report counts them. A person who was at home, or whose file was already closed, really comes back: those lines count */
+function backSameDay(mv) {
+  const out = new Set(); let cl = null, gone = false;
+  for (const m of mv) {
+    if (m.type === 'closed') { cl = gone || m.prev === 'Follow-up' ? null : m; gone = true; }
+    else if (m.type === 'reintegrated') { cl = null; gone = true; }
+    else if (m.type === 'section') gone = false;
+    else if (m.type === 'reopened') { if (cl && cl.date && cl.date === m.date) { out.add(cl); out.add(m); } cl = null; gone = false; }
+  }
+  return out;
+}
 function visitsOf(id) { return S.visits.filter(v => String(v.childId) === String(id)); }
 function inCareOn(c, d) {
   if (!inProject(c)) return false;
@@ -3544,13 +3555,18 @@ function sexCols(list) { const F = list.filter(c => c.sex === 'F').length; retur
 function resCols(list) { const R = list.filter(c => c.residence === 'Resident').length, T = list.filter(c => c.residence === 'In transit').length; return [R, T, list.length - R - T, list.length]; }
 function distinctChildren(ids) { return uniq(uniq(ids.map(String)).map(child).filter(Boolean)); }
 function monthCtx(m) { const [x, y] = String(m).split('~'); return { a: monthStart(x), b: monthEnd(y || x) }; }
-function movesIn(type, a, b, filter) { return S.moves.filter(x => x.type === type && inRange(x.date, a, b) && (!filter || filter(x))); }
+function movesIn(type, a, b, filter) {
+  const L = S.moves.filter(x => x.type === type && inRange(x.date, a, b) && (!filter || filter(x))), other = { closed: 'reopened', reopened: 'closed' }[type];
+  if (!other || !L.length) return L;
+  const key = x => x.childId + '|' + x.date, same = new Set(S.moves.filter(x => x.type === other).map(key));
+  return L.filter(x => !same.has(key(x)) || !backSameDay(movesOf(x.childId)).has(x));
+}
 function eventsIn(type, a, b) { return S.events.filter(e => e.type === type && inRange(e.date, a, b)); }
 
 function sectionRows(sec, m, colsFn) {
   const { a, b } = monthCtx(m);
   const dayBefore = addDays(a, -1);
-  const kids = S.children.filter(c => c.section === sec);
+  const kids = S.children.filter(c => c.section === sec && !notKid(c));
   const ids = new Set(kids.map(c => String(c.id)));
   const pick = arr => distinctChildren(arr.filter(x => ids.has(String(x))));
   const bf = kids.filter(c => inCareOn(c, dayBefore) && (!c.entryDate || c.entryDate < a));
@@ -7245,7 +7261,7 @@ function importNkwazi(B) {
 
 /* ---------- the path of a child through the centres ---------- */
 function pathOf(c) {
-  const mv = movesOf(c.id), first = mv.find(m => m.type === 'section');
+  const all = movesOf(c.id), back = backSameDay(all), mv = all.filter(m => !back.has(m)), first = mv.find(m => m.type === 'section');
   const start = c.entryDate || (c.entryYear ? c.entryYear + '-01-01' : '');
   let cur = { sec: first ? first.from : c.section, a: start, approx: !c.entryDate && !!c.entryYear, b: '', src: c.referredBy || '', end: '', reason: '' };
   const spans = [cur];
@@ -7304,6 +7320,7 @@ function flowData(sec, a, b) {
   let start = 0;
   const add = (o, k) => { o[k] = (o[k] || 0) + 1; };
   for (const c of S.children) {
+    if (notKid(c)) continue;
     const sp = pathOf(c);
     sp.forEach((s, i) => {
       if (s.sec !== sec) return;
@@ -14115,6 +14132,8 @@ FORMS.fileremove = function (o) {
    Restore is the event "File restored" (ref: the removal) and each device puts the lines back once (S.meta.unbin). "Delete for good" is the event
    "File erased" (ref): every device takes the pack out of the removal. A file removed before this version has no pack: only its ID and the day are known. */
 const BIN_DUP = 'Duplicate of another file', BIN_OUT = 'Not a person of the project';
+/* beta 2.1.1 (the owner, 31/12, on the report of Nkwazi): a file closed because the person has another file, or is no person of the project, is no child in the monthly reports */
+function notKid(c) { return c.status === 'Closed' && (c.closeReason === BIN_DUP || c.closeReason === BIN_OUT); }
 const RM_REASONS = [BIN_DUP, BIN_OUT, 'Made by mistake', 'Made for practice', 'Other'];
 const BIN_NONE = 'Reason not written';
 function binCopy(x) { return JSON.parse(JSON.stringify(x)); }
